@@ -1,4 +1,4 @@
-import type { Cart } from "@/domain";
+import { CART_STORAGE_KEY, type Cart } from "@/domain";
 import { emptyCart } from "@/features/cart/plan";
 import { readStoredCart, writeStoredCart } from "@/features/cart/storage";
 
@@ -17,8 +17,19 @@ function ensureClientSnapshot(): Cart {
 }
 
 export function subscribeCart(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== CART_STORAGE_KEY) return;
+    snapshot = readStoredCart();
+    hydrated = true;
+    onStoreChange();
+  };
   window.addEventListener(CHANGE_EVENT, onStoreChange);
-  return () => window.removeEventListener(CHANGE_EVENT, onStoreChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function getCartSnapshot(): Cart {
@@ -33,5 +44,10 @@ export function commitCart(next: Cart): void {
   snapshot = next;
   hydrated = true;
   writeStoredCart(next);
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function resetCartStoreForTests(): void {
+  snapshot = SERVER_CART;
+  hydrated = false;
 }

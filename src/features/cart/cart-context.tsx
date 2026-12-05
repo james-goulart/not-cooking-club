@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AddDishResult, Cart, Dish, PendingCookReplacement } from "@/domain";
 import { ConfirmDialog } from "@/components";
-import { analytics } from "@/features/analytics";
+import { captureCartEvent } from "@/features/cart/capture";
 import { cartMessages } from "@/features/cart/i18n";
 import { cartTotalCents, clampQuantity, planAdd, removeLine, replaceWithDish, setLineQuantity } from "@/features/cart/plan";
 import { commitCart, getCartSnapshot, getServerCartSnapshot, subscribeCart } from "@/features/cart/store";
@@ -35,70 +35,67 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingCookReplacement | null>(null);
   const [pendingDish, setPendingDish] = useState<Dish | null>(null);
 
-  const addDish = useCallback(
-    (dish: Dish, quantity = 1): AddDishResult => {
-      const normalized = clampQuantity(quantity);
-      const decision = planAdd(cart, dish, normalized, new Date().toISOString());
-      analytics.capture({
-        name: "dish_add_attempted",
-        properties: {
-          dishId: dish.id,
-          cookId: dish.cookId,
-          quantity: normalized,
-          result: decision.result.status,
-        },
-      });
-      if (decision.result.status === "confirmation_required") {
-        setPendingDish(dish);
-        setPending({ dishId: dish.id, cookId: dish.cookId, quantity: normalized });
-        return decision.result;
-      }
-      if (decision.result.status === "added") commitCart(decision.cart);
+  const addDish = useCallback((dish: Dish, quantity = 1): AddDishResult => {
+    const current = getCartSnapshot();
+    const normalized = clampQuantity(quantity);
+    const decision = planAdd(current, dish, normalized, new Date().toISOString());
+    captureCartEvent({
+      name: "dish_add_attempted",
+      properties: {
+        dishId: dish.id,
+        cookId: dish.cookId,
+        quantity: normalized,
+        result: decision.result.status,
+      },
+    });
+    if (decision.result.status === "confirmation_required") {
+      setPendingDish(dish);
+      setPending({ dishId: dish.id, cookId: dish.cookId, quantity: normalized });
       return decision.result;
-    },
-    [cart],
-  );
+    }
+    if (decision.result.status === "added") commitCart(decision.cart);
+    return decision.result;
+  }, []);
 
   const confirmReplaceCook = useCallback(() => {
-    if (!pending || !pendingDish || !cart.cookId || !pendingDish.available) {
+    const current = getCartSnapshot();
+    if (!pending || !pendingDish || !current.cookId || !pendingDish.available) {
       setPending(null);
       setPendingDish(null);
       return;
     }
-    const previousCookId = cart.cookId;
+    const previousCookId = current.cookId;
+    const nextCookId = pendingDish.cookId;
     commitCart(replaceWithDish(pendingDish, pending.quantity, new Date().toISOString()));
     setPending(null);
     setPendingDish(null);
-    analytics.capture({
+    captureCartEvent({
       name: "cart_cook_replace_confirmed",
-      properties: { previousCookId, nextCookId: pendingDish.cookId },
+      properties: { previousCookId, nextCookId },
     });
-  }, [cart.cookId, pending, pendingDish]);
+  }, [pending, pendingDish]);
 
   const cancelReplaceCook = useCallback(() => {
-    if (pending && cart.cookId) {
-      analytics.capture({
+    const current = getCartSnapshot();
+    if (pending && current.cookId) {
+      captureCartEvent({
         name: "cart_cook_replace_cancelled",
-        properties: { currentCookId: cart.cookId, incomingCookId: pending.cookId },
+        properties: { currentCookId: current.cookId, incomingCookId: pending.cookId },
       });
     }
     setPending(null);
     setPendingDish(null);
-  }, [cart.cookId, pending]);
+  }, [pending]);
 
-  const updateQuantity = useCallback(
-    (dishId: string, quantity: number) => {
-      commitCart(setLineQuantity(cart, dishId, quantity, new Date().toISOString()));
-    },
-    [cart],
-  );
+  const updateQuantity = useCallback((dishId: string, quantity: number) => {
+    const current = getCartSnapshot();
+    commitCart(setLineQuantity(current, dishId, quantity, new Date().toISOString()));
+  }, []);
 
-  const removeDish = useCallback(
-    (dishId: string) => {
-      commitCart(removeLine(cart, dishId, new Date().toISOString()));
-    },
-    [cart],
-  );
+  const removeDish = useCallback((dishId: string) => {
+    const current = getCartSnapshot();
+    commitCart(removeLine(current, dishId, new Date().toISOString()));
+  }, []);
 
   const clear = useCallback(() => {
     setPending(null);
