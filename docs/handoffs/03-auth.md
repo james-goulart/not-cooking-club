@@ -4,7 +4,7 @@
 
 - Baseline: `6db1acbc09f5b3a844b0c6bd5f5305773f6a34a1` (`Establish the marketplace foundation for parallel feature work.`)
 - Branch: `feature/auth`
-- Implementation commit: recorded in the follow-up commit that fills this line. Run `git log -1 --format=%H -- docs/handoffs/03-auth.md` after that commit.
+- Implementation commit: `412b558ee12a8afc87edccd7ecedbeea4328f485`
 
 ## What shipped
 
