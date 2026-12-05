@@ -1,0 +1,17 @@
+---
+description: Nothing to Eat Club foundation constraints
+alwaysApply: true
+---
+
+# Foundation
+
+Read `AGENTS.md` and `docs/FILE_OWNERSHIP.md` before editing. Stay inside your owned paths.
+
+- Money is integer EUR cents. Locales are `pt` and `en`. Default locale is `pt`.
+- The catalogue is public. Google sign-in is required only before `POST /api/requests`.
+- A cart holds one cook. Replacing it requires `confirmReplaceCook`.
+- A food request is a snapshot plus a WhatsApp handoff, not a confirmed order.
+- Import feature dictionaries from `src/features/<feature>/i18n.ts`. Do not merge them into one shared file.
+- Do not edit `src/domain` unless the contract itself is changing.
+- Do not put cook phone numbers in client components. `src/data/mock/cook-contacts.server.ts` is server-only.
+- Keep the Next.js blocks at the top of `AGENTS.md`.

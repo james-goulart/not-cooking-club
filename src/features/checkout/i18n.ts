@@ -1,0 +1,38 @@
+import type { Locale } from "@/domain";
+
+export const checkoutMessages: Record<Locale, Record<string, string>> = {
+  pt: {
+    title: "Enviar pedido",
+    noteLabel: "Nota para o cozinheiro",
+    submit: "Enviar por WhatsApp",
+    signInPrompt: "Entra com Google para enviar o pedido.",
+    notOrder: "Isto ainda não é uma encomenda confirmada. O cozinheiro confirma por WhatsApp.",
+    openWhatsapp: "Abrir WhatsApp",
+    empty: "Adiciona um prato antes de enviar o pedido.",
+    sending: "A enviar…",
+    validation: "Não foi possível ler o pedido.",
+    unauthenticated: "Entra com Google antes de enviar.",
+    unavailable: "Algum prato já não está disponível.",
+    mixed_cooks: "O pedido só pode ter comida de um cozinheiro.",
+    price_changed: "O preço mudou. Revê o carrinho.",
+    cook_unreachable: "Este cozinheiro não recebe pedidos por WhatsApp.",
+    persistence_unavailable: "Não foi possível guardar o pedido.",
+  },
+  en: {
+    title: "Send request",
+    noteLabel: "Note for the cook",
+    submit: "Send on WhatsApp",
+    signInPrompt: "Sign in with Google to send the request.",
+    notOrder: "This is not a confirmed order. The cook confirms it on WhatsApp.",
+    openWhatsapp: "Open WhatsApp",
+    empty: "Add a dish before sending a request.",
+    sending: "Sending…",
+    validation: "The request could not be read.",
+    unauthenticated: "Sign in with Google before sending.",
+    unavailable: "A dish is no longer available.",
+    mixed_cooks: "A request can only include food from one cook.",
+    price_changed: "A price changed. Review the cart.",
+    cook_unreachable: "This cook cannot receive WhatsApp requests.",
+    persistence_unavailable: "The request could not be saved.",
+  },
+};
