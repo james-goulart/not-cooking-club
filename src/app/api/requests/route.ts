@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { createFoodRequest } from "@/services/checkout/create-food-request";
-import { getFoodRequestStore } from "@/services/checkout/store";
-import { getCatalogueAdapter } from "@/services/catalogue";
-import { mockCookContacts } from "@/data/mock/cook-contacts.server";
-import { getRequestSession } from "@/services/auth/request-session";
+import { getCookContactLookup } from "@/data/supabase/cook-contacts.server";
 import { captureServerEvent } from "@/services/analytics/server";
+import { getRequestSession } from "@/services/auth/request-session";
+import { getCatalogueAdapter } from "@/services/catalogue";
+import { createFoodRequest } from "@/services/checkout/create-food-request";
+import { createRequestId, isValidIdempotencyKey } from "@/services/checkout/request-id";
+import { getFoodRequestStore } from "@/services/checkout/store";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -18,14 +19,23 @@ export async function POST(request: Request) {
   }
 
   const session = await getRequestSession(request);
+  const idempotencyHeader = request.headers.get("idempotency-key");
+  const idempotencyKey = idempotencyHeader?.trim() ?? null;
+  if (session.user && idempotencyKey !== null && !isValidIdempotencyKey(idempotencyKey)) {
+    return NextResponse.json(
+      { error: { code: "validation", message: "The idempotency key is invalid." } },
+      { status: 400 },
+    );
+  }
+
   const result = await createFoodRequest(
     { body, customer: session.user },
     {
       catalogue: getCatalogueAdapter(),
-      contacts: mockCookContacts,
+      contacts: getCookContactLookup(),
       store: getFoodRequestStore(),
       now: () => new Date().toISOString(),
-      createId: () => `req_${crypto.randomUUID()}`,
+      createId: () => createRequestId(session.user?.id ?? "anonymous", idempotencyKey),
     },
   );
 

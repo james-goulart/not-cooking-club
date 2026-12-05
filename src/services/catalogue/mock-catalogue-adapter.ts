@@ -27,7 +27,3 @@ export const mockCatalogueAdapter: CatalogueAdapter = {
     return dish ? clone(dish) : null;
   },
 };
-
-export function getCatalogueAdapter(): CatalogueAdapter {
-  return mockCatalogueAdapter;
-}
