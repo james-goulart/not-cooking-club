@@ -1,5 +1,5 @@
 import type { AddDishResult, Cart, CartLine, Dish } from "@/domain";
-import { MAX_CART_LINES, MAX_LINE_QUANTITY } from "@/domain";
+import { MAX_CART_LINES, MAX_LINE_QUANTITY, assertCents, lineTotalCents } from "@/domain";
 
 export function emptyCart(now: string): Cart {
   return { cookId: null, lines: [], updatedAt: now };
@@ -10,8 +10,12 @@ export function clampQuantity(quantity: number): number {
   return Math.min(MAX_LINE_QUANTITY, Math.max(1, quantity));
 }
 
+export function cartTotalQuantity(cart: Cart): number {
+  return cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+}
+
 export function cartTotalCents(cart: Cart): number {
-  return cart.lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+  return cart.lines.reduce((sum, line) => assertCents(sum + lineTotalCents(line.unitPriceCents, line.quantity)), 0);
 }
 
 export function planAdd(
@@ -20,7 +24,7 @@ export function planAdd(
   quantity: number,
   now: string,
 ): { cart: Cart; result: AddDishResult } {
-  if (!dish.available) {
+  if (!dish.available || !Number.isSafeInteger(dish.priceCents) || dish.priceCents < 1) {
     return { cart, result: { status: "unavailable", dishId: dish.id } };
   }
 
@@ -49,7 +53,7 @@ export function replaceWithDish(dish: Dish, quantity: number, now: string): Cart
 }
 
 export function setLineQuantity(cart: Cart, dishId: string, quantity: number, now: string): Cart {
-  if (quantity <= 0) return removeLine(cart, dishId, now);
+  if (!Number.isInteger(quantity) || quantity <= 0) return removeLine(cart, dishId, now);
   const lines = cart.lines.map((line) =>
     line.dishId === dishId ? { ...line, quantity: clampQuantity(quantity) } : line,
   );

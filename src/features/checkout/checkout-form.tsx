@@ -1,146 +1,352 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CheckoutErrorCode, CreateFoodRequestResponse } from "@/domain";
-import { MAX_REQUEST_NOTE_LENGTH } from "@/domain";
+import {
+  AuthNotConfiguredError,
+  MAX_REQUEST_NOTE_LENGTH,
+  text,
+  type CookPublic,
+  type PriceChange,
+} from "@/domain";
 import { Price } from "@/components";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { analytics } from "@/features/analytics";
-import { AuthNotConfiguredError } from "@/domain";
 import { authMessages } from "@/features/auth/i18n";
 import { useAuth } from "@/features/auth";
-import { cartTotalCents } from "@/features/cart/plan";
 import { useCart } from "@/features/cart";
+import { captureCheckoutEvent } from "@/features/checkout/capture";
+import { shouldForgetCustomerDraft, handoffVisibleTo } from "@/features/checkout/customer-draft";
+import { clearStoredHandoff, readStoredHandoff, writeStoredHandoff, type StoredHandoff } from "@/features/checkout/handoff-storage";
+import { consumeIdempotencyKey, idempotencyKeyFor, requestFingerprint } from "@/features/checkout/idempotency";
 import { checkoutMessages } from "@/features/checkout/i18n";
+import { HandoffPanel } from "@/features/checkout/handoff-panel";
+import {
+  buildFoodRequestBody,
+  foodSubtotalCents,
+  isFoodRequestResponse,
+  lineKey,
+  parseCheckoutFailure,
+  parseFoodRequestBody,
+  priceCartLines,
+} from "@/features/checkout/request";
+import { parseWhatsAppHandoff } from "@/features/checkout/whatsapp-link";
 import { useLocale } from "@/features/i18n";
+import { getCatalogueAdapter } from "@/services/catalogue";
 
-function isResponse(value: unknown): value is CreateFoodRequestResponse {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Partial<CreateFoodRequestResponse>;
-  return record.status === "submitted" && typeof record.whatsappUrl === "string" && typeof record.requestId === "string";
-}
-
-function errorCode(value: unknown): CheckoutErrorCode | null {
-  if (!value || typeof value !== "object" || !("error" in value)) return null;
-  const error = (value as { error?: { code?: string } }).error;
-  if (!error?.code) return null;
-  if (error.code in checkoutMessages.en) return error.code as CheckoutErrorCode;
-  return null;
-}
+const RETURN_PATH = "/checkout";
 
 export function CheckoutForm() {
   const { locale } = useLocale();
   const { state, signInWithGoogle } = useAuth();
-  const { cart, ready, clear } = useCart();
+  const { cart, ready, clear, addDish, removeDish } = useCart();
   const copy = checkoutMessages[locale];
   const authCopy = authMessages[locale];
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [handoff, setHandoff] = useState<{ requestId: string; cookId: string; whatsappUrl: string } | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [unavailableIds, setUnavailableIds] = useState<string[]>([]);
+  const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
+  const [accepted, setAccepted] = useState<{ lineKey: string; prices: Record<string, number> } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [handoff, setHandoff] = useState<StoredHandoff | null>(null);
+  const [loadedCook, setLoadedCook] = useState<{ cookId: string; cook: CookPublic | null } | null>(null);
+  const [trackedUserId, setTrackedUserId] = useState<string | null | undefined>(undefined);
   const tracked = useRef(false);
-  const totalCents = cartTotalCents(cart);
+  const submitLock = useRef(false);
+  const currentUserId = state.status === "loading" ? undefined : (state.user?.id ?? null);
+  const cook = loadedCook?.cookId === cart.cookId ? loadedCook.cook : null;
+
+  if (currentUserId !== undefined && trackedUserId !== currentUserId) {
+    const previousUserId = trackedUserId;
+    setTrackedUserId(currentUserId);
+    if (previousUserId === undefined) {
+      const stored = readStoredHandoff();
+      if (stored && handoffVisibleTo(stored.userId, currentUserId)) setHandoff(stored);
+      else if (stored) clearStoredHandoff();
+    } else if (shouldForgetCustomerDraft(previousUserId, currentUserId)) {
+      setNote("");
+      setHandoff(null);
+      setNotice(null);
+      setErrorCode(null);
+      setPriceChanges([]);
+      setUnavailableIds([]);
+      setAccepted(null);
+      clearStoredHandoff();
+    }
+  }
+
+  const overrides = accepted && accepted.lineKey === lineKey(cart.lines) ? accepted.prices : {};
+  const priced = priceCartLines(cart.lines, overrides);
+  const subtotalCents = foodSubtotalCents(priced);
+  const blockingUnavailable = unavailableIds.filter((dishId) => cart.lines.some((line) => line.dishId === dishId));
 
   useEffect(() => {
     if (!ready || !cart.cookId || tracked.current) return;
     tracked.current = true;
-    analytics.capture({
+    captureCheckoutEvent({
       name: "checkout_started",
-      properties: { locale, cookId: cart.cookId, lineCount: cart.lines.length, totalCents },
+      properties: { locale, cookId: cart.cookId, lineCount: cart.lines.length, totalCents: subtotalCents },
     });
-  }, [cart.cookId, cart.lines.length, locale, ready, totalCents]);
+  }, [cart.cookId, cart.lines.length, locale, ready, subtotalCents]);
 
-  async function submit() {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/requests", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          locale,
-          note,
-          lines: cart.lines.map((line) => ({
-            dishId: line.dishId,
-            quantity: line.quantity,
-            expectedUnitPriceCents: line.unitPriceCents,
-          })),
-        }),
+  useEffect(() => {
+    if (!cart.cookId) return;
+    let cancelled = false;
+    const cookId = cart.cookId;
+    void getCatalogueAdapter()
+      .getCook(cookId)
+      .then((next) => {
+        if (!cancelled) setLoadedCook({ cookId, cook: next });
       });
-      const body: unknown = await response.json();
-      if (isResponse(body)) {
-        setHandoff({ requestId: body.requestId, cookId: body.cookId, whatsappUrl: body.whatsappUrl });
-        clear();
-        return;
-      }
-      const code = errorCode(body);
-      setError(code ? (copy[code] ?? copy.validation ?? "") : (copy.validation ?? ""));
-    } catch {
-      setError(copy.persistence_unavailable ?? "");
-    } finally {
-      setSubmitting(false);
-    }
+    return () => {
+      cancelled = true;
+    };
+  }, [cart.cookId]);
+
+  function forgetHandoff() {
+    setHandoff(null);
+    clearStoredHandoff();
+  }
+
+  function startNewRequest() {
+    clear();
+    setNote("");
+    setNotice(null);
+    setErrorCode(null);
+    setPriceChanges([]);
+    setUnavailableIds([]);
+    setAccepted(null);
+    forgetHandoff();
+  }
+
+  async function acceptPrices() {
+    const cookId = cart.cookId;
+    const lines = [...cart.lines];
+    const adapter = getCatalogueAdapter();
+    const dishes = await Promise.all(priceChanges.map((change) => adapter.getDish(change.dishId)));
+    priceChanges.forEach((change, index) => {
+      const line = lines.find((item) => item.dishId === change.dishId);
+      const dish = dishes[index];
+      if (!line || !dish || !cookId || dish.cookId !== cookId || !dish.available) return;
+      if (dish.priceCents !== change.currentUnitPriceCents) return;
+      removeDish(line.dishId);
+      addDish(dish, line.quantity);
+    });
+    setAccepted({
+      lineKey: lineKey(lines),
+      prices: Object.fromEntries(priceChanges.map((change) => [change.dishId, change.currentUnitPriceCents])),
+    });
+    setPriceChanges([]);
+    setErrorCode(null);
+    setNotice(copy.pricesUpdated ?? null);
   }
 
   async function signIn() {
+    setErrorCode(null);
     try {
-      await signInWithGoogle("/checkout");
+      await signInWithGoogle(RETURN_PATH);
     } catch (caught) {
-      setError(caught instanceof AuthNotConfiguredError ? (authCopy.notConfigured ?? "") : (copy.unauthenticated ?? ""));
+      setErrorCode(caught instanceof AuthNotConfiguredError ? "notConfigured" : "unauthenticated");
+    }
+  }
+
+  async function submit() {
+    if (submitLock.current || state.status !== "authenticated" || !cart.cookId || priceChanges.length > 0) return;
+    if (blockingUnavailable.length > 0) return;
+    const body = buildFoodRequestBody({ locale, note, priced });
+    const parsed = parseFoodRequestBody(body);
+    if (!parsed) {
+      setErrorCode("validation");
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setErrorCode("offline");
+      return;
+    }
+    submitLock.current = true;
+    setSubmitting(true);
+    setErrorCode(null);
+    setNotice(null);
+    const fingerprint = requestFingerprint({
+      locale: parsed.locale,
+      note: parsed.note ?? "",
+      lines: parsed.lines,
+    });
+    const idempotencyKey = idempotencyKeyFor(fingerprint);
+    try {
+      const response = await fetch("/api/requests", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "idempotency-key": idempotencyKey,
+        },
+        body: JSON.stringify(parsed),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (response.status === 401) {
+        setErrorCode("unauthenticated");
+        return;
+      }
+      if (isFoodRequestResponse(payload) && response.status === 201) {
+        const link = parseWhatsAppHandoff(payload.whatsappUrl);
+        if (!link) {
+          setErrorCode("invalidLink");
+          return;
+        }
+        const userId = state.user?.id;
+        if (!userId) {
+          setErrorCode("unauthenticated");
+          return;
+        }
+        const nextHandoff: StoredHandoff = {
+          requestId: payload.requestId,
+          cookId: payload.cookId,
+          whatsappUrl: link.url,
+          message: link.message,
+          userId,
+        };
+        consumeIdempotencyKey();
+        writeStoredHandoff(nextHandoff);
+        setHandoff(nextHandoff);
+        setNote("");
+        clear();
+        return;
+      }
+      const failure = parseCheckoutFailure(payload);
+      if (!failure) {
+        setErrorCode(response.status >= 500 ? "persistence_unavailable" : "validation");
+        return;
+      }
+      setErrorCode(failure.code);
+      setUnavailableIds(failure.code === "unavailable" ? failure.dishIds : []);
+      setPriceChanges(failure.code === "price_changed" ? failure.priceChanges : []);
+    } catch {
+      setErrorCode(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "network");
+    } finally {
+      submitLock.current = false;
+      setSubmitting(false);
     }
   }
 
   if (!ready) return null;
 
+  const errorText =
+    errorCode === "notConfigured"
+      ? (authCopy.notConfigured ?? "")
+      : errorCode
+        ? (copy[errorCode] ?? copy.validation ?? "")
+        : null;
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" aria-busy={submitting}>
       <h1 className="text-2xl font-medium">{copy.title}</h1>
       <p className="text-sm text-muted-foreground">{copy.notOrder}</p>
       {cart.lines.length === 0 && !handoff ? <p>{copy.empty}</p> : null}
       {cart.lines.length > 0 ? (
         <>
-          <p className="font-medium">
-            <Price cents={totalCents} locale={locale} />
+          <section className="flex flex-col gap-1 text-sm">
+            <p className="font-medium">{cook?.displayName ?? cart.cookId}</p>
+            {cook ? (
+              <p>
+                {cook.neighborhood}, {cook.city}
+              </p>
+            ) : null}
+            <p className="text-muted-foreground">{copy.minimum}</p>
+            <p className="text-muted-foreground">{copy.fulfilment}</p>
+          </section>
+          <ul className="flex flex-col gap-2">
+            {priced.map((item) => (
+              <li key={item.line.dishId} className="flex items-start justify-between gap-3 text-sm">
+                <span>
+                  {text(item.line.name, locale)} · {copy.portions}: {item.line.quantity}
+                </span>
+                <span className="text-right">
+                  <Price cents={item.unitPriceCents} locale={locale} />
+                  {" · "}
+                  <Price cents={item.lineTotalCents} locale={locale} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="flex items-center justify-between font-medium">
+            <span>{copy.subtotal}</span>
+            <Price cents={subtotalCents} locale={locale} />
           </p>
           <label className="flex flex-col gap-2 text-sm">
             {copy.noteLabel}
-            <Input
+            <textarea
               value={note}
               maxLength={MAX_REQUEST_NOTE_LENGTH}
-              onChange={(event) => setNote(event.target.value)}
+              className="min-h-24 w-full rounded-lg border px-2.5 py-2"
+              onChange={(event) => setNote(event.target.value.slice(0, MAX_REQUEST_NOTE_LENGTH))}
             />
           </label>
-          {state.status === "authenticated" ? (
-            <Button type="button" className="min-h-tap" disabled={submitting} onClick={() => void submit()}>
-              {submitting ? copy.sending : copy.submit}
-            </Button>
-          ) : (
+          {state.status === "loading" ? <p className="text-sm">{copy.authLoading}</p> : null}
+          {state.status === "anonymous" ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm">{copy.signInPrompt}</p>
-              <Button type="button" className="min-h-tap" disabled={state.status === "loading"} onClick={() => void signIn()}>
+              <Button type="button" className="min-h-tap" onClick={() => void signIn()}>
                 {authCopy.signIn}
               </Button>
             </div>
-          )}
+          ) : null}
+          {state.status === "authenticated" && priceChanges.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm">{copy.priceHint}</p>
+              <ul className="flex flex-col gap-1 text-sm">
+                {priceChanges.map((change) => {
+                  const line = cart.lines.find((item) => item.dishId === change.dishId);
+                  return (
+                    <li key={change.dishId}>
+                      {line ? text(line.name, locale) : change.dishId}: {copy.wasPrice}{" "}
+                      <Price cents={change.expectedUnitPriceCents} locale={locale} /> {copy.nowPrice}{" "}
+                      <Price cents={change.currentUnitPriceCents} locale={locale} />
+                    </li>
+                  );
+                })}
+              </ul>
+              <Button type="button" className="min-h-tap" onClick={() => void acceptPrices()}>
+                {copy.acceptPrices}
+              </Button>
+            </div>
+          ) : null}
+          {state.status === "authenticated" && priceChanges.length === 0 ? (
+            <Button
+              type="button"
+              className="min-h-tap"
+              disabled={submitting || blockingUnavailable.length > 0}
+              onClick={() => void submit()}
+            >
+              {submitting ? copy.sending : copy.submit}
+            </Button>
+          ) : null}
+          {blockingUnavailable.length > 0 ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <p>{copy.unavailableHint}</p>
+              <ul>
+                {blockingUnavailable.map((dishId) => {
+                  const line = cart.lines.find((item) => item.dishId === dishId);
+                  return <li key={dishId}>{line ? text(line.name, locale) : dishId}</li>;
+                })}
+              </ul>
+            </div>
+          ) : null}
         </>
       ) : null}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {handoff ? (
-        <a
-          className="inline-flex min-h-tap items-center font-medium underline-offset-4 hover:underline"
-          href={handoff.whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() =>
-            analytics.capture({
-              name: "whatsapp_handoff_opened",
-              properties: { requestId: handoff.requestId, cookId: handoff.cookId },
-            })
-          }
-        >
-          {copy.openWhatsapp}
-        </a>
+      {notice ? <p className="text-sm">{notice}</p> : null}
+      {errorText ? (
+        <p className="text-sm text-destructive" role="alert">
+          {errorText}
+        </p>
+      ) : null}
+      {handoff && handoffVisibleTo(handoff.userId, state.user?.id ?? null) ? (
+        <HandoffPanel
+          locale={locale}
+          requestId={handoff.requestId}
+          cookId={handoff.cookId}
+          whatsappUrl={handoff.whatsappUrl}
+          message={handoff.message}
+          onStartNew={startNewRequest}
+        />
       ) : null}
     </div>
   );
