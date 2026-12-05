@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_COOKS } from "@/data/mock/cooks";
 import { MOCK_DISHES } from "@/data/mock/dishes";
-import { mockCatalogueAdapter } from "@/services/catalogue";
+import { mockCatalogueAdapter } from "@/services/catalogue/mock-catalogue-adapter";
 
 describe("mock catalogue", () => {
   it("has five cooks and fifty dishes, ten per cook", () => {

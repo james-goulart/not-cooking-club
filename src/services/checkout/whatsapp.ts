@@ -33,6 +33,7 @@ export function buildWhatsAppMessage(snapshot: Pick<
       note ? `\nNota: ${note}` : "",
       "",
       `Referência ${snapshot.id}. Este pedido ainda não está confirmado.`,
+      "Podes confirmar a disponibilidade e como queres combinar o pagamento e a entrega?",
     ]
       .filter((part) => part !== "")
       .join("\n");
@@ -47,6 +48,7 @@ export function buildWhatsAppMessage(snapshot: Pick<
     note ? `\nNote: ${note}` : "",
     "",
     `Reference ${snapshot.id}. This request is not confirmed yet.`,
+    "Can you confirm availability and how we should arrange payment and fulfilment?",
   ]
     .filter((part) => part !== "")
     .join("\n");

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEV_AUTH_USER } from "@/domain";
 import { MOCK_DISHES } from "@/data/mock/dishes";
-import { mockCatalogueAdapter } from "@/services/catalogue";
+import { mockCatalogueAdapter } from "@/services/catalogue/mock-catalogue-adapter";
+import { CheckoutCommitError } from "@/services/checkout/commit-error";
 import { createFoodRequest } from "@/services/checkout/create-food-request";
 import {
   clearMemoryFoodRequests,
@@ -128,5 +129,119 @@ describe("createFoodRequest", () => {
       body: { error: { code: "unavailable", dishIds: [pudding.id] } },
     });
     expect(readMemoryFoodRequest("req_test")).toBeNull();
+  });
+
+  it("ignores browser totals and customer ids", async () => {
+    const caldo = MOCK_DISHES[0];
+    if (!caldo) throw new Error("missing fixture");
+    const result = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "pt",
+          customerId: "usr_attacker",
+          totalCents: 1,
+          status: "confirmed",
+          lines: [{ dishId: caldo.id, quantity: 1, expectedUnitPriceCents: caldo.priceCents }],
+        },
+      },
+      deps,
+    );
+    expect(result.ok).toBe(true);
+    expect(readMemoryFoodRequest("req_test")).toMatchObject({
+      customerId: DEV_AUTH_USER.id,
+      totalCents: caldo.priceCents,
+      status: "submitted",
+    });
+  });
+
+  it("rejects quantities outside 1–20 and duplicate dishes", async () => {
+    const caldo = MOCK_DISHES[0];
+    if (!caldo) throw new Error("missing fixture");
+    const quantity = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "en",
+          lines: [{ dishId: caldo.id, quantity: 21, expectedUnitPriceCents: caldo.priceCents }],
+        },
+      },
+      deps,
+    );
+    const duplicate = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "en",
+          lines: [
+            { dishId: caldo.id, quantity: 1, expectedUnitPriceCents: caldo.priceCents },
+            { dishId: caldo.id, quantity: 1, expectedUnitPriceCents: caldo.priceCents },
+          ],
+        },
+      },
+      deps,
+    );
+    expect(quantity).toMatchObject({ ok: false, status: 400, body: { error: { code: "validation" } } });
+    expect(duplicate).toMatchObject({ ok: false, status: 400, body: { error: { code: "validation" } } });
+    expect(readMemoryFoodRequest("req_test")).toBeNull();
+  });
+
+  it("returns the database price change and does not keep a failed snapshot", async () => {
+    const caldo = MOCK_DISHES[0];
+    if (!caldo) throw new Error("missing fixture");
+    const result = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "pt",
+          lines: [{ dishId: caldo.id, quantity: 1, expectedUnitPriceCents: caldo.priceCents }],
+        },
+      },
+      {
+        ...deps,
+        store: {
+          async save() {
+            throw new CheckoutCommitError("price_changed", "Some prices changed. Review the cart and try again.", {
+              priceChanges: [
+                {
+                  dishId: caldo.id,
+                  expectedUnitPriceCents: caldo.priceCents,
+                  currentUnitPriceCents: caldo.priceCents + 50,
+                },
+              ],
+            });
+          },
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      status: 409,
+      body: {
+        error: {
+          code: "price_changed",
+          priceChanges: [{ dishId: caldo.id, currentUnitPriceCents: caldo.priceCents + 50 }],
+        },
+      },
+    });
+  });
+
+  it("replays an identical id and rejects the same id with a different note", async () => {
+    const caldo = MOCK_DISHES[0];
+    if (!caldo) throw new Error("missing fixture");
+    const body = {
+      locale: "pt" as const,
+      note: "sem cebola",
+      lines: [{ dishId: caldo.id, quantity: 1, expectedUnitPriceCents: caldo.priceCents }],
+    };
+    const first = await createFoodRequest({ customer: DEV_AUTH_USER, body }, deps);
+    const replay = await createFoodRequest({ customer: DEV_AUTH_USER, body }, deps);
+    const conflict = await createFoodRequest(
+      { customer: DEV_AUTH_USER, body: { ...body, note: "com cebola" } },
+      deps,
+    );
+    expect(first.ok && replay.ok).toBe(true);
+    if (first.ok && replay.ok) expect(replay.body.requestId).toBe(first.body.requestId);
+    expect(conflict).toMatchObject({ ok: false, status: 400, body: { error: { code: "validation" } } });
   });
 });

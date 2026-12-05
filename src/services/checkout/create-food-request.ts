@@ -13,6 +13,7 @@ import {
   lineTotalCents,
   snapshotToResponse,
 } from "@/domain";
+import { CheckoutCommitError } from "@/services/checkout/commit-error";
 import { buildWhatsAppMessage, buildWhatsAppUrl } from "@/services/checkout/whatsapp";
 
 export interface CreateFoodRequestDependencies {
@@ -129,7 +130,10 @@ export async function createFoodRequest(
 
   try {
     await deps.store.save(snapshot);
-  } catch {
+  } catch (error) {
+    if (error instanceof CheckoutCommitError) {
+      return checkoutFailure(error.code, error.message, error.details);
+    }
     return checkoutFailure("persistence_unavailable", "The request could not be saved.");
   }
 
