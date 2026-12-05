@@ -1,4 +1,5 @@
 import { formatCents, type Locale } from "@/domain";
+import { cn } from "cn";
 
 export interface PriceProps {
   cents: number;
@@ -7,5 +8,5 @@ export interface PriceProps {
 }
 
 export function Price({ cents, locale, className }: PriceProps) {
-  return <span className={className}>{formatCents(cents, locale)}</span>;
+  return <span className={cn("tabular-nums", className)}>{formatCents(cents, locale)}</span>;
 }
