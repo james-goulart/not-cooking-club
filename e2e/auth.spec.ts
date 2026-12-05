@@ -1,0 +1,122 @@
+import { expect, test } from "@playwright/test";
+import type { Cart } from "../src/domain/cart";
+import { DEV_AUTH_USER, dishById, stubHeaders } from "./fixtures/seed";
+import { cartLink, dishArticle, installCart, useDesktop } from "./helpers/page";
+
+function soupCart(): Cart {
+  const dish = dishById("dish_01");
+  return {
+    cookId: dish.cookId,
+    lines: [
+      {
+        dishId: dish.id,
+        cookId: dish.cookId,
+        quantity: 1,
+        name: dish.name,
+        unitPriceCents: dish.priceCents,
+      },
+    ],
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+test.describe("auth", () => {
+  test.beforeEach(async ({ page }) => {
+    await useDesktop(page);
+  });
+
+  test("browsing stays anonymous and checkout asks for Google", async ({ page, request }) => {
+    const session = await request.get("/api/auth/session");
+    expect(session.status()).toBe(200);
+    await expect(session.json()).resolves.toEqual({ status: "anonymous", user: null });
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Nothing to Eat Club" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sair" })).toHaveCount(0);
+
+    await installCart(page, soupCart());
+    await page.goto("/checkout");
+    await expect(page.getByText("Entra com Google para enviar o pedido.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Enviar por WhatsApp" })).toHaveCount(0);
+    await expect(page.getByText("Isto ainda não é uma encomenda confirmada. O cozinheiro confirma por WhatsApp.")).toBeVisible();
+  });
+
+  test("google sign-in failure stays on checkout and browsing still works", async ({ page }) => {
+    await installCart(page, soupCart());
+    await page.goto("/checkout");
+    await page.getByRole("button", { name: "Continuar com Google" }).click();
+    await expect(page.getByText("O início de sessão Google ainda não está configurado neste ambiente.")).toBeVisible();
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Caldo verde", exact: true })).toBeVisible();
+    await expect(cartLink(page, 1)).toBeVisible();
+  });
+
+  test("oauth callback rejects external return paths", async ({ request, baseURL }) => {
+    const targets = [
+      "https://evil.example/steal",
+      "//evil.example",
+      "\\\\evil.example",
+      "/\\evil.example",
+      "https://evil.example",
+      "javascript:alert(1)",
+    ];
+
+    for (const next of targets) {
+      const response = await request.get(`/auth/callback?code=not-a-real-code&next=${encodeURIComponent(next)}`, {
+        maxRedirects: 0,
+      });
+      const location = response.headers().location;
+      expect(location ?? "", next).not.toMatch(/evil\.example/);
+      expect(location ?? "").not.toMatch(/^javascript:/);
+      if (location) {
+        const target = new URL(location, baseURL);
+        expect(target.origin).toBe(new URL(baseURL!).origin);
+      }
+    }
+  });
+
+  test("the cart survives the mock session and does not leak into another browser", async ({ browser }) => {
+    const authenticated = await browser.newContext({ extraHTTPHeaders: stubHeaders });
+    const signedIn = await authenticated.newPage();
+    await signedIn.setViewportSize({ width: 1280, height: 900 });
+    await signedIn.goto("/");
+    await dishArticle(signedIn, "Caldo verde").getByRole("button", { name: "Adicionar" }).click();
+    await signedIn.goto("/checkout");
+    await expect(signedIn.getByRole("button", { name: "Enviar por WhatsApp" })).toBeVisible();
+    await expect(signedIn.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
+
+    const state = await authenticated.storageState();
+    expect(state.cookies).toEqual([]);
+    await authenticated.close();
+
+    const other = await browser.newContext({ storageState: state });
+    const anonymous = await other.newPage();
+    await anonymous.setViewportSize({ width: 1280, height: 900 });
+    await anonymous.goto("/checkout");
+    await expect(anonymous.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
+    await expect(anonymous.getByRole("button", { name: "Enviar por WhatsApp" })).toHaveCount(0);
+    await expect(anonymous.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
+    await expect(anonymous.getByText("E2E Customer")).toHaveCount(0);
+    await expect(cartLink(anonymous, 1)).toBeVisible();
+    await other.close();
+  });
+
+  test("an authenticated customer can sign out without leaving the previous identity on screen", async ({ browser }) => {
+    const context = await browser.newContext({ extraHTTPHeaders: stubHeaders });
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await installCart(page, soupCart());
+    await page.goto("/checkout");
+    await expect(page.getByRole("button", { name: "Enviar por WhatsApp" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Sair" }).click();
+    await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
+    await expect(page.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
+    await expect(page.getByText("E2E Customer")).toHaveCount(0);
+    await context.close();
+  });
+});
