@@ -5,7 +5,7 @@
 - Branch: `feature/discovery`
 - Baseline: `6db1acbc09f5b3a844b0c6bd5f5305773f6a34a1` (`main`, "Establish the marketplace foundation for parallel feature work.")
 - Parent at commit time: `412b558ee12a8afc87edccd7ecedbeea4328f485` ("Keep Google sign-in on a verified session and a same-site return path."). That auth commit landed on `feature/discovery` because the agents share one worktree. This delivery does not include those auth files.
-- Delivery commit: this handoff is in the discovery commit. `git log -1 --oneline` on `feature/discovery` after that commit is the SHA.
+- Delivery commit: `7d0eddb4452148984ffc7d51db1909e37416fe97` ("Give the launch catalogue a food-first browse.")
 
 ## Files changed
 
