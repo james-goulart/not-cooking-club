@@ -4,7 +4,8 @@ export function isAuthStubEnabled(env: NodeJS.ProcessEnv = process.env): boolean
   return (
     env.E2E_AUTH_STUB === "1" &&
     env.NODE_ENV !== "production" &&
-    env.VERCEL_ENV !== "production"
+    env.APP_ENV !== "production" &&
+    env.APP_ENV !== "staging"
   );
 }
 
