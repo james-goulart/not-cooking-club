@@ -1,18 +1,42 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DishDetail } from "@/features/catalogue";
-import { getCatalogueAdapter } from "@/services/catalogue";
+import { dishMetadata, isUsingMockCatalogue } from "@/features/catalogue/indexing";
+import { getSiteUrl } from "@/lib/env.public";
+import { getCatalogueAdapter, mockCatalogueAdapter } from "@/services/catalogue";
 
-export async function generateStaticParams() {
-  const dishes = await getCatalogueAdapter().listDishes();
-  return dishes.map((dish) => ({ dishId: dish.id }));
-}
-
-export default async function DishPage({ params }: { params: Promise<{ dishId: string }> }) {
-  const { dishId } = await params;
+async function loadDish(dishId: string) {
   const catalogue = getCatalogueAdapter();
   const dish = await catalogue.getDish(dishId);
-  if (!dish) notFound();
+  if (!dish) return null;
   const cook = await catalogue.getCook(dish.cookId);
-  if (!cook) notFound();
-  return <DishDetail dish={dish} cook={cook} />;
+  if (!cook?.active) return null;
+  return { dish, cook };
+}
+
+export async function generateStaticParams() {
+  const catalogue = getCatalogueAdapter();
+  const [dishes, cooks] = await Promise.all([catalogue.listDishes(), catalogue.listCooks()]);
+  const activeIds = new Set(cooks.map((cook) => cook.id));
+  return dishes.filter((dish) => activeIds.has(dish.cookId)).map((dish) => ({ dishId: dish.id }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/dishes/[dishId]">): Promise<Metadata> {
+  const { dishId } = await params;
+  const loaded = await loadDish(dishId);
+  if (!loaded) notFound();
+  return dishMetadata({
+    dish: loaded.dish,
+    cook: loaded.cook,
+    siteUrl: getSiteUrl(),
+    appEnv: process.env.APP_ENV,
+    usingMockCatalogue: isUsingMockCatalogue(getCatalogueAdapter(), mockCatalogueAdapter),
+  });
+}
+
+export default async function DishPage({ params }: PageProps<"/dishes/[dishId]">) {
+  const { dishId } = await params;
+  const loaded = await loadDish(dishId);
+  if (!loaded) notFound();
+  return <DishDetail dish={loaded.dish} cook={loaded.cook} />;
 }
