@@ -2,6 +2,8 @@
 
 Schema expectation: `supabase/migrations/0001_marketplace.sql`. The Next.js app does not apply it.
 
+The Worker talks to Supabase over HTTPS with the anon key and, on the server only, the service-role key. There is no direct Postgres connection and no pool. The service-role key is a Wrangler secret for staging and production.
+
 Monetary amounts are `integer` cents. `currency` is always `EUR`. Localized copy is stored as `*_pt` and `*_en` columns. Domain objects use `{ pt, en }`.
 
 ## Tables

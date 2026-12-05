@@ -30,7 +30,7 @@ Set these as Worker secrets or in local `.env.local` / `.dev.vars`. Never prefix
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-Without the public URL and anon key, the server uses the in-memory catalogue. Without the service role, request snapshots stay in the process-local store outside production and fail closed in production. The dev header user `usr_e2e_customer` is not an Auth UUID, so it cannot be stored in `customers`.
+With the public URL and anon key set, catalogue reads use Supabase. Without them, local development (`APP_ENV` unset or `development`) uses the fictional mock catalogue. Staging and production without those public variables serve an empty catalogue, not the mock. Without the service role, request snapshots stay in the process-local store outside production and fail closed in production. The dev header user `usr_e2e_customer` is not an Auth UUID, so it cannot be stored in `customers`.
 
 A build that has the public Supabase variables inlined will call Supabase while prerendering catalogue pages. A build with those variables empty keeps using the mock catalogue.
 

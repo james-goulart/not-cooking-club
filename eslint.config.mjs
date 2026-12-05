@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "blob-report/**",
     "coverage/**",
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);
 

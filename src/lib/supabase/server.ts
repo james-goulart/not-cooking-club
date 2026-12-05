@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserEnv } from "@/lib/env.public";
 
@@ -9,7 +9,13 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
   if (!env) return null;
 
   const cookieStore = await cookies();
+  const headerStore = await headers();
+  const secure = headerStore.get("x-forwarded-proto") === "https";
   return createServerClient(env.url, env.anonKey, {
+    cookieOptions: {
+      secure,
+      sameSite: "lax",
+    },
     cookies: {
       getAll() {
         return cookieStore.getAll();

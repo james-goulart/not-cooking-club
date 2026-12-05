@@ -14,8 +14,8 @@ function walk(dir: string): string[] {
 
 describe("database access contract", () => {
   it("matches the fixture seed and keeps the production opt-in commented", () => {
-    const seed = readFileSync("supabase/seed.sql", "utf8");
-    expect(seed).toBe(buildSeedSql());
+    const seed = readFileSync("supabase/seed.sql", "utf8").replace(/\r\n/g, "\n");
+    expect(seed).toBe(buildSeedSql().replace(/\r\n/g, "\n"));
     expect(seed).toContain("-- select set_config('ntec.allow_fixture_seed', 'on', true);");
     expect(seed.match(/dish_/g)?.length).toBe(MOCK_DISHES.length);
     expect(seed).toContain("dish_10");

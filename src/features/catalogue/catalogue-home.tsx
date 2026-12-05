@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { analytics } from "@/features/analytics";
 import { browseDishes, initialBrowseState, isBrowseDirty, portionKind, resetBrowse, type BrowseState } from "@/features/catalogue/browse";
 import { fill } from "@/features/catalogue/facts";
-import { FoodMedia } from "@/features/catalogue/food-media";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { offerDish } from "@/features/catalogue/offer-dish";
 import { useCart } from "@/features/cart";
@@ -134,10 +133,8 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
         ) : (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((dish) => {
-              const name = dish.name[locale];
               return (
                 <li key={dish.id} className="flex min-w-0 flex-col gap-3">
-                  <FoodMedia imagePath={dish.imagePath} title={name} fixtureLabel={copy.fixture} />
                   <p className="text-xs text-muted-foreground">
                     {portionKind(dish.servings) === "individual"
                       ? copy.portionIndividualDetail
@@ -149,6 +146,7 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
                     href={`/dishes/${dish.id}`}
                     addLabel={copy.add}
                     unavailableLabel={copy.unavailable}
+                    imageFallbackLabel={copy.fixture}
                     onAdd={dish.available ? () => onAdd(dish) : undefined}
                   />
                 </li>
@@ -169,9 +167,8 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
           {cooks.map((cook) => {
             const count = dishes.filter((dish) => dish.cookId === cook.id).length;
             return (
-              <li key={cook.id} className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground">
-                <FoodMedia imagePath={cook.imagePath} title={cook.displayName} fixtureLabel={copy.fixture} />
-                <CookCard cook={cook} locale={locale} href={`/cooks/${cook.id}`} />
+              <li key={cook.id} className="flex min-w-0 flex-col gap-3">
+                <CookCard cook={cook} locale={locale} href={`/cooks/${cook.id}`} imageFallbackLabel={copy.fixture} />
                 <p className="text-xs text-muted-foreground">
                   {count === 1 ? copy.menuCountOne : fill(copy.menuCount, { count })}
                 </p>

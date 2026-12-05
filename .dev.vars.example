@@ -1,0 +1,5 @@
+# Loaded by Wrangler for `npm run preview`. Do not put production secrets here.
+NEXTJS_ENV=development
+APP_ENV=development
+E2E_AUTH_STUB=
+SUPABASE_SERVICE_ROLE_KEY=

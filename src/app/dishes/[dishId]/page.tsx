@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DishDetail } from "@/features/catalogue";
-import { dishMetadata, isUsingMockCatalogue } from "@/features/catalogue/indexing";
+import { dishMetadata } from "@/features/catalogue/indexing";
 import { getSiteUrl } from "@/lib/env.public";
-import { getCatalogueAdapter, mockCatalogueAdapter } from "@/services/catalogue";
+import { getCatalogueAdapter, isLiveCatalogueConfigured } from "@/services/catalogue";
 
 async function loadDish(dishId: string) {
   const catalogue = getCatalogueAdapter();
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/dishes/[dishId]">
     cook: loaded.cook,
     siteUrl: getSiteUrl(),
     appEnv: process.env.APP_ENV,
-    usingMockCatalogue: isUsingMockCatalogue(getCatalogueAdapter(), mockCatalogueAdapter),
+    usingMockCatalogue: !isLiveCatalogueConfigured(),
   });
 }
 

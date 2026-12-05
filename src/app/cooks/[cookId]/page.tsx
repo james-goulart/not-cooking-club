@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cookMetadata, isUsingMockCatalogue } from "@/features/catalogue/indexing";
+import { cookMetadata } from "@/features/catalogue/indexing";
 import { CookProfile } from "@/features/cooks";
 import { getSiteUrl } from "@/lib/env.public";
-import { getCatalogueAdapter, mockCatalogueAdapter } from "@/services/catalogue";
+import { getCatalogueAdapter, isLiveCatalogueConfigured } from "@/services/catalogue";
 
 async function loadCook(cookId: string) {
   const catalogue = getCatalogueAdapter();
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/cooks/[cookId]">)
     cook: loaded.cook,
     siteUrl: getSiteUrl(),
     appEnv: process.env.APP_ENV,
-    usingMockCatalogue: isUsingMockCatalogue(getCatalogueAdapter(), mockCatalogueAdapter),
+    usingMockCatalogue: !isLiveCatalogueConfigured(),
   });
 }
 

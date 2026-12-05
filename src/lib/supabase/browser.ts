@@ -9,6 +9,13 @@ let browserClient: SupabaseClient | null | undefined;
 export function createSupabaseBrowserClient(): SupabaseClient | null {
   if (browserClient !== undefined) return browserClient;
   const env = getSupabaseBrowserEnv();
-  browserClient = env ? createBrowserClient(env.url, env.anonKey) : null;
+  browserClient = env
+    ? createBrowserClient(env.url, env.anonKey, {
+        cookieOptions: {
+          secure: window.location.protocol === "https:",
+          sameSite: "lax",
+        },
+      })
+    : null;
   return browserClient;
 }

@@ -24,7 +24,7 @@ You are one of seven feature agents on a single Next.js app. The foundation is a
 
 1. Read `docs/FILE_OWNERSHIP.md` and stay inside your paths.
 2. Read `docs/CONTRACTS.md` before changing a call into the cart, auth, checkout, catalogue, or analytics.
-3. Read the Next.js guide for any API you use. This repo enables Cache Components (`cacheComponents` in `next.config.ts`).
+3. Read the Next.js guide for any API you use. Cache Components are off so the Worker runtime can serve the app.
 4. Keep the Next.js blocks above intact.
 
 ## Product rules
@@ -38,6 +38,12 @@ You are one of seven feature agents on a single Next.js app. The foundation is a
 - A request status of `submitted` is not a confirmed order.
 - Do not add payments, delivery, cook accounts, ratings, reviews, or messaging.
 
+## Hosting
+
+The app is one Cloudflare Worker. OpenNext builds it and Wrangler serves the HTML and `/api` routes on the same origin. Static files are Workers static assets.
+
+Do not add Vercel, a Node server, filesystem storage, or a Postgres connection pool. Use the Supabase HTTP clients already in the repo. Do not run `npm run deploy:production`. Production deploys are a manual GitHub Actions dispatch and require the `production` environment.
+
 ## Commands
 
 ```bash
@@ -45,7 +51,10 @@ npm run lint
 npm run typecheck
 npm run test
 npm run build
+npm run build:worker
 ```
+
+`npm run dev` is the Next.js dev server. `npm run preview` runs the Workers runtime locally.
 
 UI changes also need `npm run dev` and a pass through the flow you touched. `npm run test:e2e` needs Playwright browsers.
 

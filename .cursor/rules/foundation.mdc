@@ -15,3 +15,5 @@ Read `AGENTS.md` and `docs/FILE_OWNERSHIP.md` before editing. Stay inside your o
 - Do not edit `src/domain` unless the contract itself is changing.
 - Do not put cook phone numbers in client components. `src/data/mock/cook-contacts.server.ts` is server-only.
 - Keep the Next.js blocks at the top of `AGENTS.md`.
+- The production runtime is a Cloudflare Worker. Do not add Vercel, a Node server, disk storage, or a Postgres pool.
+- Do not deploy production. Use the GitHub Actions dispatch.

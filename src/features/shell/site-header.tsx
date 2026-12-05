@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -21,6 +21,10 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const nextLocale = locale === "pt" ? "en" : "pt";
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
   const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   const cartLabel = copy.cartWithCount.replace("{count}", String(count));
 
@@ -44,13 +48,13 @@ export function SiteHeader() {
           <NavLinks copy={copy} pathname={pathname} countLabel={cartLabel} count={count} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <button type="button" className={`hidden md:inline-flex ${linkClass}`} onClick={switchLocale} aria-label={copy.languageSwitch}>
+          <button type="button" className={`hidden min-w-tap justify-center md:inline-flex ${linkClass}`} onClick={switchLocale} aria-label={copy.languageSwitch}>
             {nextLocale.toUpperCase()}
           </button>
           <div className="hidden md:flex">
             <AccountControls copy={copy} />
           </div>
-          <Link href="/cart" className={`inline-flex md:hidden ${linkClass}`} aria-label={cartLabel} aria-current={pathname === "/cart" ? "page" : undefined}>
+          <Link href="/cart" className={`inline-flex min-w-tap justify-center md:hidden ${linkClass}`} aria-label={cartLabel} aria-current={pathname === "/cart" ? "page" : undefined}>
             <span className="tabular-nums">{count}</span>
           </Link>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -73,7 +77,7 @@ export function SiteHeader() {
                   onNavigate={() => setMenuOpen(false)}
                   stacked
                 />
-                <button type="button" className={`inline-flex ${linkClass} justify-start`} onClick={switchLocale} aria-label={copy.languageSwitch}>
+                <button type="button" className={`inline-flex min-w-tap ${linkClass} justify-start`} onClick={switchLocale} aria-label={copy.languageSwitch}>
                   {copy.language}: {nextLocale.toUpperCase()}
                 </button>
               </nav>

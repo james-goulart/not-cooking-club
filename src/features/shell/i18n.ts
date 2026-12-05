@@ -17,6 +17,9 @@ export interface ShellCopy {
   skip: string;
   primaryNav: string;
   accountNav: string;
+  analyticsLead: string;
+  analyticsAccept: string;
+  analyticsDecline: string;
 }
 
 export const shellMessages: Record<Locale, ShellCopy> = {
@@ -36,6 +39,9 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     skip: "Saltar para o conteúdo",
     primaryNav: "Principal",
     accountNav: "Conta",
+    analyticsLead: "A medição só começa se aceitares. Não inclui o pedido nem a mensagem.",
+    analyticsAccept: "Aceitar medição",
+    analyticsDecline: "Recusar medição",
   },
   en: {
     productName: "Nothing to Eat Club",
@@ -53,5 +59,8 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     skip: "Skip to content",
     primaryNav: "Primary",
     accountNav: "Account",
+    analyticsLead: "Measurement starts only if you accept. It does not include the request or the message.",
+    analyticsAccept: "Accept measurement",
+    analyticsDecline: "Decline measurement",
   },
 };

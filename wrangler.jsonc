@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "not-cooking-club",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "not-cooking-club"
+    }
+  ],
+  "vars": {
+    "APP_ENV": "development"
+  },
+  "env": {
+    "staging": {
+      "name": "not-cooking-club-staging",
+      "vars": {
+        "APP_ENV": "staging"
+      },
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "not-cooking-club-staging"
+        }
+      ]
+    },
+    "production": {
+      "name": "not-cooking-club",
+      "vars": {
+        "APP_ENV": "production"
+      },
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "not-cooking-club"
+        }
+      ]
+    }
+  }
+}

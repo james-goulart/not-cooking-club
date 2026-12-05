@@ -30,7 +30,7 @@ import {
 } from "@/features/checkout/request";
 import { parseWhatsAppHandoff } from "@/features/checkout/whatsapp-link";
 import { useLocale } from "@/features/i18n";
-import { getCatalogueAdapter } from "@/services/catalogue";
+import { getPublicCatalogueAdapter } from "@/services/catalogue/browser";
 
 const RETURN_PATH = "/checkout";
 
@@ -92,7 +92,7 @@ export function CheckoutForm() {
     if (!cart.cookId) return;
     let cancelled = false;
     const cookId = cart.cookId;
-    void getCatalogueAdapter()
+    void getPublicCatalogueAdapter()
       .getCook(cookId)
       .then((next) => {
         if (!cancelled) setLoadedCook({ cookId, cook: next });
@@ -121,7 +121,7 @@ export function CheckoutForm() {
   async function acceptPrices() {
     const cookId = cart.cookId;
     const lines = [...cart.lines];
-    const adapter = getCatalogueAdapter();
+    const adapter = getPublicCatalogueAdapter();
     const dishes = await Promise.all(priceChanges.map((change) => adapter.getDish(change.dishId)));
     priceChanges.forEach((change, index) => {
       const line = lines.find((item) => item.dishId === change.dishId);

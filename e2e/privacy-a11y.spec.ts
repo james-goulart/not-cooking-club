@@ -67,13 +67,14 @@ test.describe("privacy and accessibility", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto("/");
       await expectTapTarget(dishArticle(page, "Caldo verde").getByRole("button", { name: "Adicionar" }));
-      await expectTapTarget(page.getByRole("link", { name: "Carrinho (0)" }));
+      await expectTapTarget(page.getByRole("link", { name: "Carrinho, 0" }));
     });
   }
 
   test("the language switch meets the 44px tap target", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    await expectTapTarget(page.getByRole("button", { name: "Idioma" }));
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expectTapTarget(page.getByRole("button", { name: "Mudar para inglês" }));
   });
 });

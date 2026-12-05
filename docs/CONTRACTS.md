@@ -2,6 +2,17 @@
 
 Source of truth: `src/domain`. Import from `@/domain`. These signatures are the baseline the feature agents build against.
 
+## Runtime
+
+Server handlers run on Cloudflare Workers through `@opennextjs/cloudflare`. The browser and `/api/*` share the Worker origin.
+
+- Call Supabase with `@supabase/supabase-js` and `@supabase/ssr`. Do not add a Postgres driver or a connection pool.
+- Do not read or write the local filesystem, and do not depend on a process staying alive between requests.
+- Do not use Vercel environment variables or Vercel functions.
+- `APP_ENV` is `development`, `staging`, or `production`. The auth stub stays off for `staging` and `production`.
+- Server analytics uses `captureServerEvent`, which `fetch`es the PostHog `/capture/` endpoint. It no-ops without `NEXT_PUBLIC_POSTHOG_KEY`.
+- Mock catalogue and in-memory request storage remain the local seams. The in-memory store is not durable on Workers.
+
 ## Catalogue
 
 ```ts

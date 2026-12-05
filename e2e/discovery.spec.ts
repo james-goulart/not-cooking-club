@@ -10,8 +10,8 @@ test.describe("discovery", () => {
   test("anonymous visitor sees five cooks and every seeded dish", async ({ page }) => {
     test.setTimeout(60_000);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Nothing to Eat Club" })).toBeVisible();
-    await expect(page.getByText("Comida caseira de cozinheiros independentes em Lisboa.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "A comida primeiro." })).toBeVisible();
+    await expect(page.getByText("Pratos de casa, feitos por quem cozinha de verdade.", { exact: false })).toBeVisible();
 
     const cookHrefs = await page.locator('a[href^="/cooks/"]').evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")),
@@ -59,7 +59,7 @@ test.describe("discovery", () => {
       await expect(page.getByRole("heading", { level: 1, name: cook.displayName })).toBeVisible();
       await expect(page.getByText(cook.bio.pt)).toBeVisible();
       await expect(page.getByText(`${cook.neighborhood}, ${cook.city}`)).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Pratos" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "O que cozinha" })).toBeVisible();
 
       const menu = MOCK_DISHES.filter((dish) => dish.cookId === cook.id);
       expect(menu).toHaveLength(10);
@@ -98,8 +98,8 @@ test.describe("discovery", () => {
     await expect(page.getByRole("heading", { level: 1, name: soldOut.name.pt })).toBeVisible();
     await expect(page.getByText("Esgotado", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Adicionar" })).toHaveCount(0);
-    await expect(page.getByText("Porções: 6")).toBeVisible();
-    await expect(page.getByText("Alergénios: gluten, eggs, milk")).toBeVisible();
+    await expect(page.getByText("Prato para partilhar, 6 porções")).toBeVisible();
+    await expect(page.getByText("glúten, ovos, leite")).toBeVisible();
     await expect(cartLink(page, 0)).toBeVisible();
   });
 
@@ -112,15 +112,15 @@ test.describe("discovery", () => {
     await expect(page.getByRole("link", { name: cook.displayName })).toBeVisible();
     await expect(page.getByText(cook.neighborhood)).toBeVisible();
     await expect(page.getByText("14,50 €")).toBeVisible();
-    await expect(page.getByText("Porções: 2")).toBeVisible();
-    await expect(page.getByText("Alergénios: fish, eggs, milk")).toBeVisible();
+    await expect(page.getByText("Prato para partilhar, 2 porções")).toBeVisible();
+    await expect(page.getByText("peixe, ovos, leite")).toBeVisible();
 
-    await page.getByRole("button", { name: "Idioma" }).click();
+    await page.getByRole("button", { name: "Mudar para inglês" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1, name: dish.name.en })).toBeVisible();
     await expect(page.getByText(dish.description.en)).toBeVisible();
     await expect(page.getByText("€14.50")).toBeVisible();
-    await expect(page.getByText("Servings: 2")).toBeVisible();
-    await expect(page.getByText("Allergens: fish, eggs, milk")).toBeVisible();
+    await expect(page.getByText("Dish to share, 2 portions")).toBeVisible();
+    await expect(page.getByText("fish, eggs, milk")).toBeVisible();
   });
 });

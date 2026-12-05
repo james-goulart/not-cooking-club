@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { lineTotalCents, MAX_LINE_QUANTITY, text, type CookPublic } from "@/domain";
 import { ConfirmDialog, Price } from "@/components";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { captureCartEvent } from "@/features/cart/capture";
 import { useCart } from "@/features/cart/cart-context";
 import { cartMessages } from "@/features/cart/i18n";
 import { cartTotalQuantity } from "@/features/cart/plan";
 import { useLocale } from "@/features/i18n";
-import { getCatalogueAdapter } from "@/services/catalogue";
+import { getPublicCatalogueAdapter } from "@/services/catalogue/browser";
 
 const EMPTY_SERVINGS = new Map<string, number>();
 
@@ -37,7 +37,7 @@ export function CartPage() {
     if (!cart.cookId) return;
     let cancelled = false;
     const cookId = cart.cookId;
-    const adapter = getCatalogueAdapter();
+    const adapter = getPublicCatalogueAdapter();
     void Promise.all([adapter.getCook(cookId), adapter.listDishes({ cookId })]).then(([nextCook, dishes]) => {
       if (cancelled) return;
       setCatalogue({
@@ -120,9 +120,9 @@ export function CartPage() {
             <span>{copy.subtotal}</span>
             <Price cents={totalCents} locale={locale} />
           </p>
-          <Button render={<Link href="/checkout" />} className="min-h-tap">
+          <Link href="/checkout" className={buttonVariants({ className: "min-h-tap" })}>
             {copy.checkout}
-          </Button>
+          </Link>
           <Button type="button" variant="outline" className="min-h-tap" onClick={() => setConfirmClear(true)}>
             {copy.clear}
           </Button>

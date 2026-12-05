@@ -39,13 +39,13 @@ test.describe("cart", () => {
 
     const soup = page.getByRole("listitem").filter({ hasText: "Caldo verde" });
     const cod = page.getByRole("listitem").filter({ hasText: "Bacalhau à Brás" });
-    await expect(soup.getByText("2", { exact: true })).toBeVisible();
+    await expect(soup.getByText("Porções: 2")).toBeVisible();
     await expect(soup.getByText("15,00 €")).toBeVisible();
-    await expect(cod.getByText("14,50 €")).toBeVisible();
+    await expect(cod.getByText("14,50 €").first()).toBeVisible();
     await expect(page.locator("p").filter({ hasText: "Total" }).getByText("29,50 €")).toBeVisible();
 
     await soup.getByRole("button", { name: "Diminuir" }).click();
-    await expect(soup.getByText("1", { exact: true })).toBeVisible();
+    await expect(soup.getByText("Porções: 1")).toBeVisible();
     await expect(cartLink(page, 2)).toBeVisible();
     await expect(page.locator("p").filter({ hasText: "Total" }).getByText("22,00 €")).toBeVisible();
 
@@ -69,17 +69,18 @@ test.describe("cart", () => {
     await installCart(page, cart("cook_marta", [line("dish_01", 20)]));
     await page.goto("/cart");
     const soup = page.getByRole("listitem").filter({ hasText: "Caldo verde" });
-    await soup.getByRole("button", { name: "Aumentar" }).click();
-    await expect(soup.getByText("20", { exact: true })).toBeVisible();
-    await expect(soup.getByText("21", { exact: true })).toHaveCount(0);
+    await expect(soup.getByRole("button", { name: "Aumentar" })).toBeDisabled();
+    await expect(soup.getByText("Porções: 20")).toBeVisible();
+    await expect(soup.getByText("Porções: 21")).toHaveCount(0);
     await expect(page.locator("p").filter({ hasText: "Total" }).getByText("150,00 €")).toBeVisible();
   });
 
   test("a stored quantity above 20 is not shown as orderable", async ({ page }) => {
     await installCart(page, cart("cook_marta", [line("dish_01", 99)]));
     await page.goto("/cart");
-    await expect(page.getByRole("link", { name: "Carrinho (99)" })).toHaveCount(0);
-    await expect(cartLink(page, 20)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Carrinho, 99" })).toHaveCount(0);
+    await expect(cartLink(page, 0)).toBeVisible();
+    await expect(page.getByText("O carrinho está vazio.")).toBeVisible();
   });
 
   test("the cart survives a refresh", async ({ page }) => {

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { CatalogueBoundary, CatalogueError, CatalogueHome } from "@/features/catalogue";
-import { homeMetadata, isUsingMockCatalogue } from "@/features/catalogue/indexing";
+import { homeMetadata } from "@/features/catalogue/indexing";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { getSiteUrl } from "@/lib/env.public";
-import { getCatalogueAdapter, mockCatalogueAdapter } from "@/services/catalogue";
+import { getCatalogueAdapter, isLiveCatalogueConfigured } from "@/services/catalogue";
 
 export async function generateMetadata(): Promise<Metadata> {
   const copy = catalogueMessages.pt;
   return homeMetadata({
     siteUrl: getSiteUrl(),
     appEnv: process.env.APP_ENV,
-    usingMockCatalogue: isUsingMockCatalogue(getCatalogueAdapter(), mockCatalogueAdapter),
+    usingMockCatalogue: !isLiveCatalogueConfigured(),
     title: `${copy.headline} · Nothing to Eat Club`,
     description: copy.intro,
   });

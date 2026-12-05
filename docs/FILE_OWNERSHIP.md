@@ -12,7 +12,7 @@ Dictionary files are owned by the feature that displays them: `src/features/<fea
 | Auth | `src/features/auth/**`, `src/services/auth/**`, `src/app/auth/**`, `src/app/api/auth/**` |
 | Checkout | `src/features/checkout/**`, `src/services/checkout/**`, `src/app/checkout/**`, `src/app/api/requests/**` |
 | Shell | `src/features/shell/**`, `src/components/**`, `src/app/layout.tsx`, `src/app/globals.css` |
-| Platform | `src/features/i18n/**`, `src/features/analytics/**`, `src/services/analytics/**`, `src/services/catalogue/**`, `src/data/**`, `src/lib/**`, `supabase/**`, `e2e/smoke.spec.ts`, Vitest and Playwright config |
+| Platform | `src/features/i18n/**`, `src/features/analytics/**`, `src/services/analytics/**`, `src/services/catalogue/**`, `src/data/**`, `src/lib/**`, `supabase/**`, `e2e/smoke.spec.ts`, Vitest and Playwright config, `wrangler.jsonc`, `open-next.config.ts`, `public/_headers`, `.github/workflows/**` |
 
 Allowed imports across agents:
 
@@ -35,7 +35,10 @@ npm run lint
 npm run typecheck
 npm run test
 npm run build
+npm run build:worker
 ```
+
+`npm run dev` stays on the Next.js dev server. `npm run preview` builds and serves the same app inside the Workers runtime. `npm run deploy:staging` and `npm run deploy:production` exist for a manual Wrangler deploy. Feature agents do not run them. Production deploys go through `.github/workflows/worker.yml` with the `production` GitHub environment.
 
 UI agents also run `npm run dev` and, after `npx playwright install`, `npm run test:e2e`.
 

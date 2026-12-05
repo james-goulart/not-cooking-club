@@ -11,6 +11,10 @@ npm run lint
 npm run typecheck
 npm run test
 npm run build
+npm run build:worker
+npm run preview
 ```
 
-Copy `.env.example` to `.env.local` when connecting Supabase or PostHog. The mock catalogue runs with neither.
+`npm run dev` uses the Next.js dev server. `npm run preview` serves the production build with Wrangler. Copy `.env.example` to `.env.local` for Next, and `.dev.vars.example` to `.dev.vars` for the Worker preview. The mock catalogue runs with neither.
+
+Staging and production deploys are `workflow_dispatch` in `.github/workflows/worker.yml`. They need `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the Supabase and PostHog values for that GitHub environment. Do not deploy production until the `production` environment requires a reviewer.

@@ -2,7 +2,8 @@
 
 ## Foundation (this baseline)
 
-- `npm run lint`, `npm run typecheck`, and `npm run build` pass with no env vars set.
+- `npm run lint`, `npm run typecheck`, `npm run build`, and `npm run build:worker` pass with no env vars set.
+- `npm run preview` serves the app from the Workers runtime on one origin.
 - `npm run test` covers cents formatting, the 5×10 mock catalogue, one-cook cart planning, checkout rejection cases, and the auth stub guard.
 - Home, dish, cook, cart, and checkout routes render without a Supabase project.
 - `POST /api/requests` follows the contract in `docs/CONTRACTS.md` against the mock catalogue.
@@ -31,7 +32,7 @@
 - Checkout shows Google sign-in while anonymous and the submit action while authenticated.
 - The OAuth callback only redirects to a same-site path.
 - With Supabase env present, the callback exchanges the code and the session endpoint returns the Google user.
-- The dev header cannot authenticate when `NODE_ENV` or `VERCEL_ENV` is `production`.
+- The dev header cannot authenticate when `NODE_ENV` is `production` or when `APP_ENV` is `staging` or `production`.
 
 ## Checkout
 

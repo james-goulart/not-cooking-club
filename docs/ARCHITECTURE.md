@@ -1,6 +1,28 @@
 # Architecture
 
-One Next.js App Router application. Feature code lives under `src/features`. Stable contracts live under `src/domain`. Server adapters live under `src/services`. There is no separate backend service.
+One Next.js App Router application deployed as a single Cloudflare Worker. Feature code lives under `src/features`. Stable contracts live under `src/domain`. Server adapters live under `src/services`. There is no separate backend service and no Vercel or GitHub Pages hosting.
+
+## Hosting
+
+`@opennextjs/cloudflare@1.20.20` adapts `next build` for Workers. Wrangler `4.171.0` serves the Worker and the static assets in `.open-next/assets` through the `ASSETS` binding. Pages and route handlers share that origin.
+
+vinext is Cloudflare's recommended path for new Next.js apps, and it is still in beta. This foundation uses OpenNext plus Wrangler because that pair is the stable Next.js 16 adapter and it matches the required Wrangler configuration. `cacheComponents` and `partialPrefetching` are off: OpenNext 1.20.20 warns that Cache Components are incomplete, and with them enabled the local Worker hung instead of returning a page.
+
+The Worker runtime is not a long-lived Node process. Server code must use `fetch` and the Supabase HTTP client. Do not open a Postgres pool, write to the local disk, or call Vercel APIs. `posthog-node` is not installed; server analytics posts to the PostHog capture HTTP API.
+
+`getFoodRequestStore()` keeps the in-memory adapter for `next dev` only. A Worker isolate does not share that memory, and production fails closed until the Supabase store is implemented. Database traffic stays on Supabase's HTTP API.
+
+Wrangler environments:
+
+| Environment | Worker name | `APP_ENV` | How it is deployed |
+| --- | --- | --- | --- |
+| local preview | `not-cooking-club` | `development` | `npm run preview` |
+| staging | `not-cooking-club-staging` | `staging` | GitHub Actions dispatch, environment `staging` |
+| production | `not-cooking-club` | `production` | GitHub Actions dispatch, environment `production` |
+
+Production does not deploy on push. The `production` GitHub environment must require reviewers before the first production run. Public `NEXT_PUBLIC_*` values are inlined at build time, so each deploy builds with that environment's variables. `SUPABASE_SERVICE_ROLE_KEY` is a Worker secret, never a `NEXT_PUBLIC_` variable and never committed.
+
+`.dev.vars` is local to Wrangler and gitignored. Copy `.dev.vars.example` for `npm run preview`. Copy `.env.example` to `.env.local` for `npm run dev`.
 
 ```text
 Browser
@@ -45,7 +67,7 @@ Root layout composes `AppProviders` and `SiteHeader`. Feature providers take onl
 
 - `getCatalogueAdapter()` returns the in-memory mock.
 - `getFoodRequestStore()` uses memory outside production. With a service role configured it calls `supabaseFoodRequestStore`, which still throws until the checkout agent implements the insert. Production without a service role fails the save.
-- `E2E_AUTH_STUB=1` plus header `x-ntec-dev-user: e2e` authenticates `DEV_AUTH_USER` only when `NODE_ENV` is not `production` and `VERCEL_ENV` is not `production`.
+- `E2E_AUTH_STUB=1` plus header `x-ntec-dev-user: e2e` authenticates `DEV_AUTH_USER` only when `NODE_ENV` is not `production` and `APP_ENV` is neither `staging` nor `production`.
 
 ## Open decisions
 
@@ -55,7 +77,7 @@ Root layout composes `AppProviders` and `SiteHeader`. Feature providers take onl
 - Cook phone numbers stay out of the public catalogue. They appear only inside the `wa.me` URL returned after sign-in.
 - The cart is per browser, not per account. It is not merged across devices.
 - Public dish lists include unavailable dishes so the UI can mark them sold out. Checkout still rejects them.
-- Cache Components rejects `dynamicParams`. Unknown dish and cook ids call `notFound()` when the page renders. `generateStaticParams` still prerenders the mock ids.
+- Cache Components stay off until the OpenNext adapter can serve them. Unknown dish and cook ids call `notFound()`. `generateStaticParams` still prerenders the mock ids.
 - Supabase CLI is not installed. Apply `supabase/migrations/0001_marketplace.sql` when a project exists.
 - Dictionaries are per feature. `allMessages()` prefixes keys for the rare cross-feature lookup. Screens should import their own `i18n.ts`.
 - `food_requests.status` stays `submitted` until a later product decision. Do not add order states in this baseline.
