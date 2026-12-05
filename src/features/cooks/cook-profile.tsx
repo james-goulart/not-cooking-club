@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CookPublic, Dish } from "@/domain";
 import { text } from "@/domain";
 import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
 import { catalogueMessages } from "@/features/catalogue/i18n";
+import { fill } from "@/features/catalogue/facts";
+import { FoodMedia } from "@/features/catalogue/food-media";
+import { offerDish } from "@/features/catalogue/offer-dish";
 import { useCart } from "@/features/cart";
 import { cookMessages } from "@/features/cooks/i18n";
 import { useLocale } from "@/features/i18n";
@@ -16,11 +19,14 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
   const { addDish } = useCart();
   const copy = cookMessages[locale];
   const dishCopy = catalogueMessages[locale];
-  const tracked = useRef(false);
+  const menu = dishes.filter((dish) => dish.cookId === cook.id);
+  const [notice, setNotice] = useState<string | null>(null);
+  const tracked = useRef<string | null>(null);
 
   useEffect(() => {
-    if (tracked.current) return;
-    tracked.current = true;
+    const key = `${locale}:${cook.id}`;
+    if (tracked.current === key) return;
+    tracked.current = key;
     analytics.capture({
       name: "cook_profile_viewed",
       properties: { locale, cookId: cook.id },
@@ -28,30 +34,70 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
   }, [cook.id, locale]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+    <div className="flex min-w-0 flex-col gap-8">
+      <Link href="/" className="inline-flex min-h-tap items-center text-sm underline-offset-4 hover:underline">
         {copy.back}
       </Link>
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-medium">{cook.displayName}</h1>
-        <p className="text-sm text-muted-foreground">
-          {cook.neighborhood}, {cook.city}
-        </p>
-        <p>{text(cook.bio, locale)}</p>
+      <header className="flex flex-col gap-4">
+        <FoodMedia imagePath={cook.imagePath} title={cook.displayName} fixtureLabel={copy.fixture} />
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-medium tracking-tight text-balance">{cook.displayName}</h1>
+          <p className="max-w-2xl leading-relaxed">{text(cook.bio, locale)}</p>
+        </div>
+        <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+          <div className="flex flex-col gap-1">
+            <dt className="font-medium">{copy.serviceArea}</dt>
+            <dd>
+              {cook.neighborhood}, {cook.city}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="font-medium">{copy.fulfilment}</dt>
+            <dd className="text-muted-foreground">{copy.fulfilmentMissing}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="font-medium">{copy.minimum}</dt>
+            <dd className="text-muted-foreground">{copy.minimumMissing}</dd>
+          </div>
+        </dl>
       </header>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{copy.dishes}</h2>
-        {dishes.map((dish) => (
-          <DishCard
-            key={dish.id}
-            dish={dish}
-            locale={locale}
-            href={`/dishes/${dish.id}`}
-            addLabel={dishCopy.add ?? "Add"}
-            unavailableLabel={dishCopy.unavailable ?? "Unavailable"}
-            onAdd={dish.available ? () => addDish(dish) : undefined}
-          />
-        ))}
+      <section className="flex flex-col gap-3" aria-labelledby="cook-menu">
+        <h2 id="cook-menu" className="text-xl font-medium tracking-tight">
+          {copy.dishes}
+        </h2>
+        {notice ? (
+          <p className="text-sm" aria-live="polite">
+            {notice}
+          </p>
+        ) : null}
+        {menu.length === 0 ? (
+          <p className="rounded-xl border bg-card p-4 text-sm text-card-foreground">{copy.menuEmpty}</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {menu.map((dish) => (
+              <li key={dish.id} className="min-w-0">
+                <DishCard
+                  dish={dish}
+                  locale={locale}
+                  href={`/dishes/${dish.id}`}
+                  addLabel={dishCopy.add}
+                  unavailableLabel={dishCopy.unavailable}
+                  onAdd={
+                    dish.available
+                      ? () => {
+                          const result = offerDish(dish, addDish);
+                          if (result?.status === "added") setNotice(dishCopy.added);
+                          if (result?.status === "cart_full") {
+                            setNotice(fill(dishCopy.cartFull, { max: result.maxLines }));
+                          }
+                        }
+                      : undefined
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
