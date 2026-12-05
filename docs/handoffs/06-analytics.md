@@ -2,7 +2,7 @@
 
 Branch: `feature/analytics`  
 Baseline: `6db1acbc09f5b3a844b0c6bd5f5305773f6a34a1`  
-Commit: recorded in the follow-up note at the bottom after the implementation commit.
+Implementation commit: `c0f9745dc48d27be86e129ffd1bcb2894c38ad21`
 
 The database is the ledger for prepared requests. PostHog is a lossy measurement channel. A `submitted` request is not a sent WhatsApp message, an accepted order, or a completed purchase.
 
