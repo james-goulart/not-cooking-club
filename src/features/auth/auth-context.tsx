@@ -4,22 +4,43 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { AuthApi, AuthSessionResponse, AuthState } from "@/domain";
 import { AuthNotConfiguredError } from "@/domain";
 import { analytics } from "@/features/analytics";
-import { safeInternalPath } from "@/lib/paths";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { toAuthUser } from "@/services/auth/map-user";
+import { AuthRedirectNotice } from "@/features/auth/auth-redirect-notice";
+import { AUTH_COMPLETED_STORAGE_KEY, nextAuthCompletion } from "@/services/auth/completion";
+import { parseAuthUser } from "@/services/auth/map-user";
+import { safeReturnPath } from "@/services/auth/return-path";
 
 const AuthContext = createContext<AuthApi | null>(null);
 
 async function readSessionResponse(): Promise<AuthSessionResponse> {
-  const response = await fetch("/api/auth/session");
+  const response = await fetch("/api/auth/session", {
+    cache: "no-store",
+    credentials: "same-origin",
+  });
   if (!response.ok) return { status: "anonymous", user: null };
   const body: unknown = await response.json();
   if (!body || typeof body !== "object") return { status: "anonymous", user: null };
   const record = body as Partial<AuthSessionResponse>;
-  if (record.status === "authenticated" && record.user) {
-    return { status: "authenticated", user: record.user };
-  }
+  const user = parseAuthUser(record.user);
+  if (record.status === "authenticated" && user) return { status: "authenticated", user };
   return { status: "anonymous", user: null };
+}
+
+function readStoredUserId(): string | null {
+  try {
+    return window.sessionStorage.getItem(AUTH_COMPLETED_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredUserId(value: string | null) {
+  try {
+    if (value) window.sessionStorage.setItem(AUTH_COMPLETED_STORAGE_KEY, value);
+    else window.sessionStorage.removeItem(AUTH_COMPLETED_STORAGE_KEY);
+  } catch {
+    // Private browsing can block storage. A later successful load records the event.
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -27,30 +48,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    async function load() {
-      const supabase = createSupabaseBrowserClient();
-      if (supabase) {
-        const { data } = await supabase.auth.getUser();
-        const user = data.user ? toAuthUser(data.user) : null;
+    const supabase = createSupabaseBrowserClient();
+    const userId = { current: null as string | null };
+
+    async function refresh() {
+      try {
+        const session = await readSessionResponse();
         if (!active) return;
-        if (user) {
-          setState({ status: "authenticated", user });
-          return;
+        const completion = nextAuthCompletion(readStoredUserId(), session.user?.id ?? null);
+        if (completion.capture && session.user) {
+          analytics.capture({ name: "auth_completed", properties: { userId: session.user.id } });
         }
+        writeStoredUserId(completion.storedUserId);
+        userId.current = session.user?.id ?? null;
+        setState(
+          session.user
+            ? { status: "authenticated", user: session.user }
+            : { status: "anonymous", user: null },
+        );
+      } catch {
+        if (active) setState({ status: "anonymous", user: null });
       }
-      const session = await readSessionResponse();
-      if (!active) return;
-      setState(
-        session.user
-          ? { status: "authenticated", user: session.user }
-          : { status: "anonymous", user: null },
-      );
     }
-    load().catch(() => {
-      if (active) setState({ status: "anonymous", user: null });
+
+    const subscription = supabase?.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === "SIGNED_OUT") {
+        userId.current = null;
+        writeStoredUserId(null);
+        setState({ status: "anonymous", user: null });
+        return;
+      }
+      if (event !== "SIGNED_IN" && event !== "USER_UPDATED") return;
+      const nextId = session?.user?.id ?? null;
+      if (nextId && nextId !== userId.current) void refresh();
     });
+
+    function onVisible() {
+      if (document.visibilityState === "visible") void refresh();
+    }
+
+    document.addEventListener("visibilitychange", onVisible);
+    void refresh();
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      subscription?.data.subscription.unsubscribe();
     };
   }, []);
 
@@ -58,28 +101,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       async signInWithGoogle(redirectPath: string) {
-        const next = safeInternalPath(redirectPath);
+        const next = safeReturnPath(redirectPath);
         analytics.capture({ name: "auth_google_started", properties: { redirectPath: next } });
         const supabase = createSupabaseBrowserClient();
         if (!supabase) throw new AuthNotConfiguredError();
         const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo },
+          options: {
+            redirectTo,
+            queryParams: { prompt: "select_account" },
+          },
         });
         if (error) throw error;
       },
       async signOut() {
-        const supabase = createSupabaseBrowserClient();
-        if (supabase) await supabase.auth.signOut();
         analytics.capture({ name: "auth_signed_out", properties: {} });
+        let serverOk = false;
+        try {
+          const response = await fetch("/api/auth/sign-out", {
+            method: "POST",
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+          serverOk = response.ok;
+        } catch {
+          serverOk = false;
+        }
+        const supabase = createSupabaseBrowserClient();
+        let clientOk = !supabase;
+        if (supabase) {
+          const { error } = await supabase.auth.signOut();
+          clientOk = !error;
+        }
+        if (!serverOk && !clientOk) throw new Error("Sign out failed.");
+        writeStoredUserId(null);
         setState({ status: "anonymous", user: null });
       },
     }),
     [state],
   );
 
-  return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={api}>
+      <AuthRedirectNotice />
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthApi {

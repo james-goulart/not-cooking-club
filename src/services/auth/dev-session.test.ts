@@ -13,14 +13,21 @@ describe("dev auth stub", () => {
       isAuthStubEnabled({
         E2E_AUTH_STUB: "1",
         NODE_ENV: "production",
-        VERCEL_ENV: "preview",
+        APP_ENV: "development",
       } as NodeJS.ProcessEnv),
     ).toBe(false);
     expect(
       isAuthStubEnabled({
         E2E_AUTH_STUB: "1",
         NODE_ENV: "development",
-        VERCEL_ENV: "production",
+        APP_ENV: "production",
+      } as NodeJS.ProcessEnv),
+    ).toBe(false);
+    expect(
+      isAuthStubEnabled({
+        E2E_AUTH_STUB: "1",
+        NODE_ENV: "development",
+        APP_ENV: "staging",
       } as NodeJS.ProcessEnv),
     ).toBe(false);
     expect(
