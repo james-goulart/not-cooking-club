@@ -8,7 +8,15 @@ let client: PostHog | null | undefined;
 function getClient(): PostHog | null {
   if (client !== undefined) return client;
   const config = getPostHogPublicConfig();
-  client = config ? new PostHog(config.key, { host: config.host }) : null;
+  client = config
+    ? new PostHog(config.key, {
+        host: config.host,
+        flushAt: 1,
+        flushInterval: 0,
+        requestTimeout: 2000,
+        fetchRetryCount: 0,
+      })
+    : null;
   return client;
 }
 

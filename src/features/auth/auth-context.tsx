@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { AuthApi, AuthSessionResponse, AuthState } from "@/domain";
+import posthog from "posthog-js";
+import type { AuthApi, AuthSessionResponse, AuthState, AuthUser } from "@/domain";
 import { AuthNotConfiguredError } from "@/domain";
 import { analytics } from "@/features/analytics";
 import { safeInternalPath } from "@/lib/paths";
@@ -9,6 +10,13 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { toAuthUser } from "@/services/auth/map-user";
 
 const AuthContext = createContext<AuthApi | null>(null);
+
+function identifyUser(user: AuthUser): void {
+  posthog.identify(user.id, {
+    email: user.email,
+    name: user.displayName ?? undefined,
+  });
+}
 
 async function readSessionResponse(): Promise<AuthSessionResponse> {
   const response = await fetch("/api/auth/session");
@@ -34,12 +42,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const user = data.user ? toAuthUser(data.user) : null;
         if (!active) return;
         if (user) {
+          identifyUser(user);
           setState({ status: "authenticated", user });
           return;
         }
       }
       const session = await readSessionResponse();
       if (!active) return;
+      if (session.user) {
+        identifyUser(session.user);
+      }
       setState(
         session.user
           ? { status: "authenticated", user: session.user }
@@ -73,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) await supabase.auth.signOut();
         analytics.capture({ name: "auth_signed_out", properties: {} });
+        posthog.reset();
         setState({ status: "anonymous", user: null });
       },
     }),

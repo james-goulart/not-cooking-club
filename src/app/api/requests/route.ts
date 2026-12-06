@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createFoodRequest } from "@/services/checkout/create-food-request";
 import { getFoodRequestStore } from "@/services/checkout/store";
 import { getCatalogueAdapter } from "@/services/catalogue";
 import { mockCookContacts } from "@/data/mock/cook-contacts.server";
 import { getRequestSession } from "@/services/auth/request-session";
 import { captureServerEvent } from "@/services/analytics/server";
+import { flushPostHogLogs, logFoodRequestAccepted } from "../../../../instrumentation";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -40,6 +41,9 @@ export async function POST(request: Request) {
         locale: result.body.locale,
       },
     }).catch(() => undefined);
+
+    logFoodRequestAccepted(result.body.lines.length);
+    after(flushPostHogLogs);
   }
 
   return NextResponse.json(result.body, { status: result.status });

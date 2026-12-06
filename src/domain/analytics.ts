@@ -7,6 +7,8 @@ export const ANALYTICS_EVENT_NAMES = [
   "dish_add_attempted",
   "cart_cook_replace_confirmed",
   "cart_cook_replace_cancelled",
+  "cart_line_quantity_changed",
+  "cart_line_removed",
   "cart_viewed",
   "checkout_started",
   "auth_google_started",
@@ -49,6 +51,14 @@ export type AnalyticsEvent =
       properties: { currentCookId: string; incomingCookId: string };
     }
   | {
+      name: "cart_line_quantity_changed";
+      properties: { dishId: string; cookId: string; quantity: number };
+    }
+  | {
+      name: "cart_line_removed";
+      properties: { dishId: string; cookId: string; quantity: number };
+    }
+  | {
       name: "cart_viewed";
       properties: {
         locale: Locale;
@@ -72,7 +82,7 @@ export type AnalyticsEvent =
     }
   | {
       name: "auth_completed";
-      properties: { userId: string };
+      properties: Record<string, never>;
     }
   | {
       name: "auth_signed_out";
