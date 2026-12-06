@@ -88,14 +88,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQuantity = useCallback(
     (dishId: string, quantity: number) => {
+      const line = cart.lines.find((item) => item.dishId === dishId);
+      if (!line) return;
+      const nextQuantity = clampQuantity(quantity);
       commitCart(setLineQuantity(cart, dishId, quantity, new Date().toISOString()));
+      analytics.capture({
+        name: "cart_line_quantity_changed",
+        properties: { dishId, cookId: line.cookId, quantity: quantity <= 0 ? 0 : nextQuantity },
+      });
     },
     [cart],
   );
 
   const removeDish = useCallback(
     (dishId: string) => {
+      const line = cart.lines.find((item) => item.dishId === dishId);
+      if (!line) return;
       commitCart(removeLine(cart, dishId, new Date().toISOString()));
+      analytics.capture({
+        name: "cart_line_removed",
+        properties: { dishId, cookId: line.cookId, quantity: line.quantity },
+      });
     },
     [cart],
   );

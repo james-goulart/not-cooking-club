@@ -10,13 +10,11 @@ export function getSupabaseBrowserEnv(): SupabaseBrowserEnv | null {
   return { url, anonKey };
 }
 
-export function getPostHogPublicConfig(): { key: string; host: string } | null {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+export function getPostHogPublicConfig(): { key: string; host?: string } | null {
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
   if (!key) return null;
-  return {
-    key,
-    host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com",
-  };
+  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim();
+  return { key, host: host || undefined };
 }
 
 export function getSiteUrl(): string {

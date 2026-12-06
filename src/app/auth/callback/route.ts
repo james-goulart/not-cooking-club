@@ -1,6 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { safeInternalPath } from "@/lib/paths";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { captureServerEvent } from "@/services/analytics/server";
+import { flushPostHogLogs, logAuthSessionEstablished } from "../../../../instrumentation";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -19,10 +21,18 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/?auth=missing_code", url.origin));
   }
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) {
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error || !data.user) {
     return NextResponse.redirect(new URL("/?auth=failed", url.origin));
   }
+
+  await captureServerEvent(data.user.id, {
+    name: "auth_completed",
+    properties: {},
+  }).catch(() => undefined);
+
+  logAuthSessionEstablished();
+  after(flushPostHogLogs);
 
   return NextResponse.redirect(new URL(next, url.origin));
 }
