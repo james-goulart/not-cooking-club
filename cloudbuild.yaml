@@ -2,6 +2,7 @@ substitutions:
   _REGION: europe-west1
   _SERVICE: not-cooking-club
   _IMAGE: europe-west1-docker.pkg.dev/not-cooking-club/cloud-run-source-deploy/not-cooking-club
+  _TAG: latest
   _NEXT_PUBLIC_SITE_URL: https://notcookingclub.com
   _NEXT_PUBLIC_SUPABASE_URL: ""
   _NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
@@ -29,22 +30,25 @@ steps:
       - --build-arg
       - NEXT_PUBLIC_POSTHOG_HOST=${_NEXT_PUBLIC_POSTHOG_HOST}
       - -t
-      - ${_IMAGE}:$SHORT_SHA
+      - ${_IMAGE}:${_TAG}
       - -t
       - ${_IMAGE}:latest
       - .
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - --all-tags
-      - ${_IMAGE}
+      - ${_IMAGE}:${_TAG}
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_IMAGE}:latest
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
     args:
       - run
       - deploy
       - ${_SERVICE}
-      - --image=${_IMAGE}:$SHORT_SHA
+      - --image=${_IMAGE}:${_TAG}
       - --region=${_REGION}
       - --quiet
 
