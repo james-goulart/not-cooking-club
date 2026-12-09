@@ -67,7 +67,7 @@ test.describe("privacy and accessibility", () => {
 
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto("/");
-      await expectTapTarget(dishArticle(page, "Lasagna Bolognese").getByRole("button", { name: "Add Lasagna Bolognese" }));
+      await expectTapTarget(dishArticle(page, "Lasagna Bolognese").getByRole("link", { name: "Choose a size for Lasagna Bolognese" }));
       await expectTapTarget(page.getByRole("link", { name: "Cart, 0" }));
     });
   }

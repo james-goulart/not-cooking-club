@@ -504,6 +504,44 @@ export function sizesFor(dishId: string, dishes: readonly Dish[]): Dish[] {
     .sort((left, right) => left.priceCents - right.priceCents);
 }
 
+export function cardSummary(sizes: readonly Dish[]): { priceLabel?: string; sizeLabel: string | null } {
+  const priced = sizes.filter((item) => MENU_META[item.id]?.priced !== false);
+  if (priced.length === 0) return { priceLabel: "Price coming soon", sizeLabel: MENU_META[sizes[0]?.id]?.sizeLabel ?? null };
+  if (priced.length === 1) {
+    return { sizeLabel: MENU_META[priced[0].id]?.sizeLabel ?? null };
+  }
+  return {
+    priceLabel: priceRange(priced.map((item) => item.priceCents)),
+    sizeLabel: sizeRange(priced.map((item) => MENU_META[item.id]?.sizeLabel).filter((item): item is string => Boolean(item))),
+  };
+}
+
+function priceRange(cents: number[]): string {
+  const euros = cents.map((value) => value / 100);
+  const format = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
+  const first = euros[0];
+  const last = euros[euros.length - 1];
+  if (first === last) return `€${format(first)}`;
+  return `${format(first)}-${format(last)}€`;
+}
+
+function sizeRange(labels: string[]): string | null {
+  if (labels.length === 0) return null;
+  if (labels.length === 1) return labels[0];
+  const parts = labels.map((label) => {
+    const match = label.match(/^([\d.]+)\s*(kg|g)\b/i);
+    return match ? { amount: match[1], unit: match[2].toLowerCase() } : { raw: label.split(",")[0]?.trim() ?? label };
+  });
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  if (first.amount && last.amount && first.unit && last.unit) {
+    if (first.unit === last.unit) return `${first.amount}-${last.amount}${last.unit}`;
+    return `${first.amount}${first.unit}-${last.amount}${last.unit}`;
+  }
+  if (first.raw && last.raw && first.raw !== last.raw) return `${first.raw}–${last.raw}`;
+  return labels[0] ?? null;
+}
+
 export const HOLIDAY_COOKS: CookPublic[] = [
   {
     id: "vita",

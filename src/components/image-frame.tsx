@@ -51,8 +51,15 @@ export function ImageFrame({
             decoding="async"
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "low"}
-            className={cn("h-full w-full", objectFit === "contain" ? "object-contain" : "object-cover", loaded ? "opacity-100" : "opacity-0")}
-            style={{ objectPosition }}
+            className={cn(
+              "absolute inset-0 size-full",
+              objectFit === "contain" ? "object-contain" : "object-cover",
+              loaded ? "opacity-100" : "opacity-0",
+            )}
+            style={{ objectPosition: objectPosition || "center" }}
+            ref={(el) => {
+              if (el?.complete && el.naturalWidth > 0) setLoaded(true);
+            }}
             onLoad={() => setLoaded(true)}
             onError={() => {
               if (fallbackSrc && current !== fallbackSrc) {

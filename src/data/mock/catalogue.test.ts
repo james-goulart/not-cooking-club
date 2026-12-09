@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_COOKS } from "@/data/mock/cooks";
 import { MOCK_DISHES } from "@/data/mock/dishes";
+import { cardSummary, menuCards } from "@/data/mock/holiday-menu";
 import { mockCatalogueAdapter } from "@/services/catalogue/mock-catalogue-adapter";
 
 describe("mock catalogue", () => {
@@ -26,5 +27,11 @@ describe("mock catalogue", () => {
     expect(dish?.available).toBe(false);
     const cooks = await mockCatalogueAdapter.listCooks();
     expect(cooks.every((cook) => cook.active)).toBe(true);
+  });
+
+  it("summarises multi-size cards as a range", () => {
+    const kimchi = menuCards(MOCK_DISHES).find((card) => card.dish.id.startsWith("dish_kimchi") && card.dish.name.en === "Classic kimchi");
+    expect(kimchi).toBeTruthy();
+    expect(cardSummary(kimchi!.sizes)).toEqual({ priceLabel: "15-75€", sizeLabel: "0.5-3kg" });
   });
 });

@@ -6,7 +6,7 @@ import type { CookPublic, Dish } from "@/domain";
 import { text } from "@/domain";
 import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
-import { MENU_META, menuCards } from "@/data/mock/holiday-menu";
+import { MENU_META, cardSummary, menuCards } from "@/data/mock/holiday-menu";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { fill } from "@/features/catalogue/facts";
 import { FoodMedia } from "@/features/catalogue/food-media";
@@ -74,44 +74,23 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
         {menu.length === 0 ? (
           <p className="rounded-xl border bg-card p-4 text-sm text-card-foreground">{copy.menuEmpty}</p>
         ) : (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
             {menu.map(({ dish, sizes }) => {
               const meta = MENU_META[dish.id];
               const several = sizes.length > 1;
               const name = text(dish.name, locale);
+              const summary = cardSummary(sizes);
               return (
-              <li key={meta?.group ?? dish.id} className="min-w-0">
+              <li key={meta?.group ?? dish.id} className="h-full min-w-0">
                 <DishCard
                   dish={dish}
                   locale={locale}
                   href={`/dishes/${dish.id}`}
-                  addLabel={dishCopy.add}
+                  addLabel={several ? `Choose a size for ${name}` : dishCopy.add}
                   unavailableLabel={dishCopy.unavailable}
-                  photoFit={meta?.photoFit}
-                  photoPosition={meta?.photoPosition}
-                  priceLabel={meta && !meta.priced ? (locale === "pt" ? "Preço em breve" : "Price coming soon") : undefined}
-                  sizeLabel={several ? null : meta?.sizeLabel}
-                  sizeOptions={
-                    several
-                      ? sizes.map((size) => {
-                          const label = MENU_META[size.id]?.sizeLabel ?? "";
-                          return {
-                            id: size.id,
-                            label,
-                            priceCents: size.priceCents,
-                            available: size.available,
-                            addLabel: `${dishCopy.add}, ${name}, ${label}`,
-                            onAdd: () => {
-                              const result = offerDish(size, addDish);
-                              if (result?.status === "added") setNotice(dishCopy.added);
-                              if (result?.status === "cart_full") {
-                                setNotice(fill(dishCopy.cartFull, { max: result.maxLines }));
-                              }
-                            },
-                          };
-                        })
-                      : undefined
-                  }
+                  priceLabel={summary.priceLabel ?? (meta && !meta.priced ? (locale === "pt" ? "Preço em breve" : "Price coming soon") : undefined)}
+                  sizeLabel={summary.sizeLabel}
+                  chooseSizeHref={several ? `/dishes/${dish.id}` : undefined}
                   onAdd={
                     !several && dish.available
                       ? () => {

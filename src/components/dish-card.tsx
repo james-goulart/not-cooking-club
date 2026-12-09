@@ -23,19 +23,7 @@ export interface DishCardProps {
   tag?: string | null;
   priceLabel?: string;
   sizeLabel?: string | null;
-  photoFit?: "cover" | "contain";
-  photoPosition?: string;
   chooseSizeHref?: string;
-  sizeOptions?: DishSizeOption[];
-}
-
-export interface DishSizeOption {
-  id: string;
-  label: string;
-  priceCents: number;
-  available: boolean;
-  addLabel: string;
-  onAdd?: () => void;
 }
 
 export function DishCard({
@@ -51,17 +39,16 @@ export function DishCard({
   tag,
   priceLabel,
   sizeLabel,
-  photoFit,
-  photoPosition,
   chooseSizeHref,
-  sizeOptions,
 }: DishCardProps) {
   const name = text(dish.name, locale);
-  const comingSoon = Boolean(priceLabel);
-  const badge = !dish.available && !comingSoon ? unavailableLabel : tag;
+  const comingSoon = priceLabel === "Price coming soon" || priceLabel === "Preço em breve";
+  const soldOut = !dish.available && !comingSoon;
+  const badge = soldOut ? unavailableLabel : tag;
+  const plusHref = chooseSizeHref ?? (dish.available && !onAdd ? href : null);
 
   return (
-    <article aria-label={name} className={`flex min-w-0 flex-col overflow-hidden rounded-2xl bg-card ${!dish.available && !comingSoon ? "opacity-50" : ""}`}>
+    <article aria-label={name} className={`flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card ${soldOut ? "opacity-50" : ""}`}>
       <div className="relative">
         <Link href={href} aria-label={`View ${name}`} className="block">
           <ImageFrame
@@ -70,8 +57,8 @@ export function DishCard({
             alt={name}
             fallbackLabel={imageFallbackLabel ?? imageFallback[locale]}
             ratio="landscape"
-            objectFit={photoFit}
-            objectPosition={photoPosition}
+            objectFit="cover"
+            objectPosition="center"
           />
         </Link>
         {badge ? (
@@ -81,46 +68,28 @@ export function DishCard({
         ) : null}
       </div>
       <div className="flex flex-1 flex-col p-3 md:p-4">
-        <h2 className="line-clamp-2 text-sm leading-5 font-semibold md:text-base">
+        <h2 className="line-clamp-2 min-h-10 text-sm leading-5 font-semibold md:min-h-12 md:text-base">
           <Link href={href} className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
             {name}
           </Link>
         </h2>
         {cookName && cookHref ? (
-          <Link href={cookHref} className="mt-1 text-xs leading-5 text-muted-foreground hover:text-primary">
+          <Link href={cookHref} className="mt-1 line-clamp-1 text-xs leading-5 text-muted-foreground hover:text-primary">
             {cookName}
           </Link>
-        ) : null}
-        {sizeOptions && sizeOptions.length > 1 ? (
-          <ul className="mt-3 flex flex-col gap-1">
-            {sizeOptions.map((option) => (
-              <li key={option.id} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 text-[11px] leading-4 text-muted-foreground">{option.label}</span>
-                <span className="shrink-0 text-xs font-medium">{euroLabel(option.priceCents)}</span>
-                {option.available && option.onAdd ? (
-                  <button
-                    type="button"
-                    aria-label={option.addLabel}
-                    onClick={option.onAdd}
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-                  >
-                    <Plus size={16} aria-hidden="true" />
-                  </button>
-                ) : (
-                  <span className="size-9 shrink-0" aria-hidden="true" />
-                )}
-              </li>
-            ))}
-          </ul>
         ) : (
+          <span className="mt-1 block h-5" aria-hidden="true" />
+        )}
         <div className="mt-auto flex items-end justify-between gap-1 pt-4">
           <div className="min-w-0">
-            <p className={`text-xs md:text-sm ${comingSoon ? "text-muted-foreground" : "font-medium"}`}>{priceLabel ?? euroLabel(dish.priceCents)}</p>
-            {sizeLabel ? <p className="mt-1 text-[10px] leading-4 text-muted-foreground md:text-xs">{sizeLabel}</p> : null}
+            <p className={`text-xs md:text-sm ${comingSoon ? "text-muted-foreground" : "font-medium"}`}>
+              {priceLabel ?? euroLabel(dish.priceCents)}
+            </p>
+            {sizeLabel ? <p className="mt-1 line-clamp-1 text-[10px] leading-4 text-muted-foreground md:text-xs">{sizeLabel}</p> : <p className="mt-1 h-4" aria-hidden="true" />}
           </div>
-          {dish.available && chooseSizeHref ? (
+          {plusHref ? (
             <Link
-              href={chooseSizeHref}
+              href={plusHref}
               aria-label={addLabel}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
             >
@@ -137,7 +106,6 @@ export function DishCard({
             </button>
           ) : null}
         </div>
-        )}
       </div>
     </article>
   );

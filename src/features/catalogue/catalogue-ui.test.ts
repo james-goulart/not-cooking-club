@@ -46,10 +46,9 @@ describe("catalogue home", () => {
     expect(screen.getByText(`All dishes · ${onTheMenu.length}`)).toBeTruthy();
     const lasagna = screen.getByRole("heading", { name: "Lasagna Bolognese" }).closest("article");
     expect(lasagna).toBeTruthy();
-    expect(within(lasagna as HTMLElement).getByText("800 g, serves 2")).toBeTruthy();
-    expect(within(lasagna as HTMLElement).getByText("€18")).toBeTruthy();
-    expect(within(lasagna as HTMLElement).getByText("€55")).toBeTruthy();
-    expect(within(lasagna as HTMLElement).getAllByRole("button")).toHaveLength(4);
+    expect(within(lasagna as HTMLElement).getByText("800g-2kg")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByText("18-55€")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByRole("link", { name: "Choose a size for Lasagna Bolognese" })).toBeTruthy();
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
       target: { value: "lasagna" },

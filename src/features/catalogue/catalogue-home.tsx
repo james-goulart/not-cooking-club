@@ -7,7 +7,7 @@ import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
 import { browseDishes, initialBrowseState, type BrowseState } from "@/features/catalogue/browse";
 import { CatalogHero } from "@/features/catalogue/catalog-hero";
-import { MENU_META, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
+import { MENU_META, cardSummary, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
 import { fill } from "@/features/catalogue/facts";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { offerDish } from "@/features/catalogue/offer-dish";
@@ -124,43 +124,28 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
           No dishes match your filters. Try another search or category.
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+        <ul className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-4 md:gap-5">
           {visible.map(({ dish, sizes }) => {
             const meta = MENU_META[dish.id];
             const cook = cooks.find((item) => item.id === dish.cookId);
             const name = dish.name.en;
             const several = sizes.length > 1;
+            const summary = cardSummary(sizes);
             return (
-              <li key={meta?.group ?? dish.id} className="min-w-0">
+              <li key={meta?.group ?? dish.id} className="h-full min-w-0">
                 <DishCard
                   dish={dish}
                   locale="en"
                   href={`/dishes/${dish.id}`}
-                  addLabel={`Add ${name}`}
+                  addLabel={several ? `Choose a size for ${name}` : `Add ${name}`}
                   unavailableLabel="Sold out"
                   imageFallbackLabel={name.charAt(0)}
                   cookName={cook?.displayName}
                   cookHref={cook ? `/cooks/${cook.id}` : undefined}
                   tag={meta?.badge === "holiday" ? "Holiday" : meta?.badge === "new" ? "New" : meta?.dietary[0] ? dietLabel(meta.dietary[0]) : null}
-                  priceLabel={meta && !meta.priced ? "Price coming soon" : undefined}
-                  sizeLabel={several ? null : meta?.sizeLabel}
-                  photoFit={meta?.photoFit}
-                  photoPosition={meta?.photoPosition}
-                  sizeOptions={
-                    several
-                      ? sizes.map((size) => {
-                          const label = MENU_META[size.id]?.sizeLabel ?? "";
-                          return {
-                            id: size.id,
-                            label,
-                            priceCents: size.priceCents,
-                            available: size.available,
-                            addLabel: `Add ${name}, ${label}`,
-                            onAdd: () => onAdd(size),
-                          };
-                        })
-                      : undefined
-                  }
+                  priceLabel={summary.priceLabel ?? (meta && !meta.priced ? "Price coming soon" : undefined)}
+                  sizeLabel={summary.sizeLabel}
+                  chooseSizeHref={several ? `/dishes/${dish.id}` : undefined}
                   onAdd={!several && dish.available ? () => onAdd(dish) : undefined}
                 />
               </li>

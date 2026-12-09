@@ -84,7 +84,7 @@ test.describe("auth", () => {
     const signedIn = await authenticated.newPage();
     await signedIn.setViewportSize({ width: 1280, height: 900 });
     await signedIn.goto("/");
-    await dishArticle(signedIn, "Lasagna Bolognese").getByRole("button", { name: "Add Lasagna Bolognese" }).click();
+    await dishArticle(signedIn, "Tkemali").getByRole("button", { name: "Add Tkemali" }).click();
     await signedIn.goto("/checkout");
     await expect(signedIn.getByRole("button", { name: "Prepare WhatsApp request" })).toBeVisible();
     await expect(signedIn.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
