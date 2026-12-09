@@ -105,15 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         analytics.capture({ name: "auth_google_started", properties: { redirectPath: next } });
         const supabase = createSupabaseBrowserClient();
         if (!supabase) throw new AuthNotConfiguredError();
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo,
-            queryParams: { prompt: "select_account" },
-          },
-        });
-        if (error) throw error;
+        window.location.assign(`/api/auth/google?next=${encodeURIComponent(next)}`);
       },
       async signOut() {
         analytics.capture({ name: "auth_signed_out", properties: {} });
