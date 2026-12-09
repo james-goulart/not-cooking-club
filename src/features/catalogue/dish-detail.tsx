@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { CookPublic, Dish } from "@/domain";
-import { text } from "@/domain";
+import { formatCents, text, type CookPublic, type Dish } from "@/domain";
 import { Price } from "@/components";
+import { MENU_META } from "@/data/mock/holiday-menu";
 import { Button } from "@/components/ui/button";
 import { analytics } from "@/features/analytics";
 import { portionKind } from "@/features/catalogue/browse";
@@ -15,7 +15,7 @@ import { offerDish } from "@/features/catalogue/offer-dish";
 import { useCart } from "@/features/cart";
 import { useLocale } from "@/features/i18n";
 
-export function DishDetail({ dish, cook }: { dish: Dish; cook: CookPublic }) {
+export function DishDetail({ dish, cook, sizes = [dish] }: { dish: Dish; cook: CookPublic; sizes?: Dish[] }) {
   const { locale } = useLocale();
   const { addDish } = useCart();
   const copy = catalogueMessages[locale];
@@ -43,7 +43,13 @@ export function DishDetail({ dish, cook }: { dish: Dish; cook: CookPublic }) {
       <Link href="/" className="inline-flex min-h-tap items-center text-sm underline-offset-4 hover:underline">
         {copy.back}
       </Link>
-      <FoodMedia imagePath={dish.imagePath} title={name} fixtureLabel={copy.fixture} />
+      <FoodMedia
+        imagePath={dish.imagePath}
+        title={name}
+        fixtureLabel={copy.fixture}
+        objectFit={MENU_META[dish.id]?.photoFit}
+        objectPosition={MENU_META[dish.id]?.photoPosition}
+      />
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-medium tracking-tight text-balance">{name}</h1>
         <p className="text-sm text-muted-foreground">
@@ -55,7 +61,34 @@ export function DishDetail({ dish, cook }: { dish: Dish; cook: CookPublic }) {
         </p>
       </header>
       <p className="max-w-2xl leading-relaxed">{text(dish.description, locale)}</p>
-      <Price cents={dish.priceCents} locale={locale} className="text-lg font-medium" />
+      {MENU_META[dish.id]?.priced === false ? (
+        <p className="text-lg font-medium">{locale === "pt" ? "Preço em breve" : "Price coming soon"}</p>
+      ) : (
+        <Price cents={dish.priceCents} locale={locale} className="text-lg font-medium" />
+      )}
+      {sizes.length > 1 ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{locale === "pt" ? "Tamanho" : "Size"}</p>
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((size) => {
+              const selected = size.id === dish.id;
+              const label = `${MENU_META[size.id]?.sizeLabel ?? text(size.name, locale)} · ${formatCents(size.priceCents, locale)}`;
+              return (
+                <Link
+                  key={size.id}
+                  href={`/dishes/${size.id}`}
+                  aria-current={selected ? "true" : undefined}
+                  className={`min-h-11 rounded-full px-4 py-2 text-sm ${selected ? "bg-bar text-bar-foreground" : "bg-card text-foreground"}`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ) : MENU_META[dish.id]?.sizeLabel ? (
+        <p className="text-sm text-muted-foreground">{MENU_META[dish.id]?.sizeLabel}</p>
+      ) : null}
       <dl className="flex flex-col gap-4 text-sm">
         <div className="flex flex-col gap-1">
           <dt className="font-medium">{copy.servings}</dt>

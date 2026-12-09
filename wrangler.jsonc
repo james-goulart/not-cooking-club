@@ -36,6 +36,10 @@
     },
     "production": {
       "name": "not-cooking-club",
+      "routes": [
+        { "pattern": "notcookingclub.com", "custom_domain": true },
+        { "pattern": "www.notcookingclub.com", "custom_domain": true }
+      ],
       "vars": {
         "APP_ENV": "production"
       },

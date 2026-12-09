@@ -4,6 +4,10 @@ export interface ShellCopy {
   [key: string]: string;
   productName: string;
   food: string;
+  cooks: string;
+  how: string;
+  announcement: string;
+  footerResponsibility: string;
   cart: string;
   cartWithCount: string;
   language: string;
@@ -17,6 +21,7 @@ export interface ShellCopy {
   skip: string;
   primaryNav: string;
   accountNav: string;
+  analyticsTitle: string;
   analyticsLead: string;
   analyticsAccept: string;
   analyticsDecline: string;
@@ -24,8 +29,12 @@ export interface ShellCopy {
 
 export const shellMessages: Record<Locale, ShellCopy> = {
   pt: {
-    productName: "Nothing to Eat Club",
-    food: "Comida",
+    productName: "Not Cooking Club",
+    food: "Catálogo",
+    cooks: "Cozinheiros",
+    how: "Como funciona",
+    announcement: "Encomendas de Natal abertas até 27 de dezembro · Pagas diretamente ao cozinheiro",
+    footerResponsibility: "Cada cozinheiro é responsável pela sua comida, ingredientes e informação de alergénios.",
     cart: "Carrinho",
     cartWithCount: "Carrinho, {count}",
     language: "Idioma",
@@ -35,17 +44,22 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     signOut: "Sair",
     accountLoading: "A verificar a conta",
     signInUnavailable: "O início de sessão Google não está configurado neste ambiente.",
-    tagline: "Comida caseira, por encomenda.",
+    tagline: "hello@notcookingclub.com",
     skip: "Saltar para o conteúdo",
     primaryNav: "Principal",
     accountNav: "Conta",
+    analyticsTitle: "Podemos medir a utilização?",
     analyticsLead: "A medição só começa se aceitares. Não inclui o pedido nem a mensagem.",
     analyticsAccept: "Aceitar medição",
     analyticsDecline: "Recusar medição",
   },
   en: {
-    productName: "Nothing to Eat Club",
-    food: "Food",
+    productName: "Not Cooking Club",
+    food: "Catalog",
+    cooks: "Cooks",
+    how: "How it works",
+    announcement: "Holiday orders open until 27 December · You pay the cook directly",
+    footerResponsibility: "Each cook is responsible for their own food, ingredients and allergen information.",
     cart: "Cart",
     cartWithCount: "Cart, {count}",
     language: "Language",
@@ -55,10 +69,11 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     signOut: "Sign out",
     accountLoading: "Checking account",
     signInUnavailable: "Google sign-in is not configured in this environment.",
-    tagline: "Homemade food, by request.",
+    tagline: "hello@notcookingclub.com",
     skip: "Skip to content",
     primaryNav: "Primary",
     accountNav: "Account",
+    analyticsTitle: "May we measure usage?",
     analyticsLead: "Measurement starts only if you accept. It does not include the request or the message.",
     analyticsAccept: "Accept measurement",
     analyticsDecline: "Decline measurement",

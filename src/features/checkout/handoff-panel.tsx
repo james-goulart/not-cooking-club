@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import { captureCheckoutEvent } from "@/features/checkout/capture";
 import { checkoutMessages } from "@/features/checkout/i18n";
 import type { Locale } from "@/domain";
@@ -51,7 +52,7 @@ export function HandoffPanel({
       </p>
       <p className="text-sm text-muted-foreground">{copy.pressSend}</p>
       <a
-        className="inline-flex min-h-tap items-center font-medium underline-offset-4 hover:underline"
+        className={cn(buttonVariants(), "min-h-tap")}
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"

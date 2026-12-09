@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CookPublic, Locale } from "@/domain";
 import { text } from "@/domain";
 import { ImageFrame } from "@/components/image-frame";
+import { displayImageSrc, publicImageSrc } from "@/features/catalogue/facts";
 
 const imageFallback: Record<Locale, string> = {
   pt: "Fotografia por chegar",
@@ -19,7 +20,8 @@ export function CookCard({ cook, locale, href, imageFallbackLabel }: CookCardPro
   return (
     <article className="flex min-w-0 gap-4 border border-border bg-card p-4">
       <ImageFrame
-        src={cook.imagePath}
+        src={displayImageSrc(cook.imagePath, "card")}
+        fallbackSrc={publicImageSrc(cook.imagePath)}
         alt={cook.displayName}
         fallbackLabel={imageFallbackLabel ?? imageFallback[locale]}
         ratio="square"

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AddDishResult, CookPublic, Dish } from "@/domain";
-import { CookCard, DishCard } from "@/components";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
+import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
-import { browseDishes, initialBrowseState, isBrowseDirty, portionKind, resetBrowse, type BrowseState } from "@/features/catalogue/browse";
+import { browseDishes, initialBrowseState, type BrowseState } from "@/features/catalogue/browse";
+import { CatalogHero } from "@/features/catalogue/catalog-hero";
+import { MENU_META, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
 import { fill } from "@/features/catalogue/facts";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { offerDish } from "@/features/catalogue/offer-dish";
@@ -17,8 +18,9 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
   const { locale } = useLocale();
   const { addDish } = useCart();
   const copy = catalogueMessages[locale];
-  const searchId = useId();
   const [state, setState] = useState<BrowseState>(initialBrowseState);
+  const [category, setCategory] = useState<MenuCategory | null>(null);
+  const [diet, setDiet] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const trackedLocale = useRef<string | null>(null);
 
@@ -31,153 +33,193 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
     });
   }, [dishes.length, locale]);
 
-  const visible = useMemo(() => browseDishes(dishes, cooks, state), [cooks, dishes, state]);
-  const dirty = isBrowseDirty(state);
-
+  const photographed = useMemo(() => dishes.filter((dish) => dish.imagePath), [dishes]);
+  const visible = useMemo(() => {
+    const matched = browseDishes(photographed, cooks, state).filter((dish) => {
+      const meta = MENU_META[dish.id];
+      if (category && meta?.category !== category) return false;
+      if (diet && !meta?.dietary.includes(diet)) return false;
+      return true;
+    });
+    return menuCards(matched);
+  }, [category, cooks, diet, photographed, state]);
   function onAdd(dish: Dish) {
     const result = offerDish(dish, addDish);
     setNotice(noticeFor(result, copy.added, copy.cartFull));
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-10">
-      <header className="flex max-w-2xl flex-col gap-3">
-        <p className="text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">{copy.eyebrow}</p>
-        <h1 className="text-3xl font-medium tracking-tight text-balance sm:text-5xl">{copy.headline}</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">{copy.intro}</p>
-      </header>
+    <div className="flex min-w-0 flex-col">
+      <CatalogHero
+        cooks={cooks}
+        dishes={dishes}
+        headline={copy.headline}
+        eyebrow={copy.eyebrow}
+        intro={copy.intro}
+        meetCooks={fill(copy.meetCooks, { count: cooks.length })}
+      />
+      <div className="flex flex-wrap gap-x-6 gap-y-2 border-y border-border py-4 text-xs leading-5 text-muted-foreground">
+        <span>{fill(copy.trustCooks, { count: cooks.length })}</span>
+        <span>{copy.trustReply}</span>
+        <span>{copy.trustPickup}</span>
+      </div>
 
-      <section className="flex min-w-0 flex-col gap-4" aria-labelledby="catalogue-food">
-        <div className="flex flex-col gap-1">
-          <h2 id="catalogue-food" className="text-xl font-medium tracking-tight">
-            {copy.foodHeading}
-          </h2>
-        </div>
-        <form role="search" className="flex flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
-          <label htmlFor={searchId} className="text-sm font-medium">
-            {copy.searchLabel}
+      <section aria-label="Filter dishes" className="sticky top-0 z-20 border-b border-border bg-background py-4">
+        <div className="flex gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4">
+            <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search dishes"
+              placeholder="Search dishes"
+              value={state.query}
+              onChange={(event) => setState((current) => ({ ...current, query: event.target.value }))}
+              className="min-h-11 w-full min-w-0 bg-transparent text-sm outline-hidden"
+            />
           </label>
-          <Input
-            id={searchId}
-            type="search"
-            value={state.query}
-            placeholder={copy.searchPlaceholder}
-            className="min-h-tap"
-            onChange={(event) => setState((current) => ({ ...current, query: event.target.value }))}
-          />
-        </form>
-        <FilterGroup legend={copy.cookFilter}>
-          <FilterButton pressed={state.cookId === null} onClick={() => setState((current) => ({ ...current, cookId: null }))}>
-            {copy.allCooks}
-          </FilterButton>
-          {cooks.map((cook) => (
-            <FilterButton
-              key={cook.id}
-              pressed={state.cookId === cook.id}
-              onClick={() => setState((current) => ({ ...current, cookId: cook.id }))}
-            >
-              {cook.displayName}
-            </FilterButton>
-          ))}
-        </FilterGroup>
-        <FilterGroup legend={copy.availability}>
-          <FilterButton
-            pressed={state.availability === "all"}
-            onClick={() => setState((current) => ({ ...current, availability: "all" }))}
+          <select
+            aria-label="All cooks"
+            value={state.cookId ?? ""}
+            onChange={(event) => setState((current) => ({ ...current, cookId: event.target.value || null }))}
+            className="min-h-11 w-32 rounded-full bg-card px-4 text-xs md:w-52"
           >
-            {copy.availabilityAll}
-          </FilterButton>
-          <FilterButton
-            pressed={state.availability === "available"}
-            onClick={() => setState((current) => ({ ...current, availability: "available" }))}
-          >
-            {copy.availabilityOnly}
-          </FilterButton>
-        </FilterGroup>
-        <FilterGroup legend={copy.portion}>
-          <FilterButton pressed={state.portion === "all"} onClick={() => setState((current) => ({ ...current, portion: "all" }))}>
-            {copy.portionAll}
-          </FilterButton>
-          <FilterButton
-            pressed={state.portion === "individual"}
-            onClick={() => setState((current) => ({ ...current, portion: "individual" }))}
-          >
-            {copy.portionIndividual}
-          </FilterButton>
-          <FilterButton
-            pressed={state.portion === "shared"}
-            onClick={() => setState((current) => ({ ...current, portion: "shared" }))}
-          >
-            {copy.portionShared}
-          </FilterButton>
-        </FilterGroup>
-        {dirty ? (
-          <Button type="button" variant="outline" className="min-h-tap w-fit" onClick={() => setState(resetBrowse())}>
-            {copy.reset}
-          </Button>
-        ) : null}
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {visible.length === 1 ? copy.resultCountOne : fill(copy.resultCount, { count: visible.length })}
-        </p>
-        {notice ? (
-          <p className="text-sm" aria-live="polite">
-            {notice}
-          </p>
-        ) : null}
-        {dishes.length === 0 ? (
-          <p className="rounded-xl border bg-card p-4 text-sm text-card-foreground">{copy.empty}</p>
-        ) : visible.length === 0 ? (
-          <p className="rounded-xl border bg-card p-4 text-sm text-card-foreground" role="status">
-            {copy.noResults}
-          </p>
-        ) : (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((dish) => {
-              return (
-                <li key={dish.id} className="flex min-w-0 flex-col gap-3">
-                  <p className="text-xs text-muted-foreground">
-                    {portionKind(dish.servings) === "individual"
-                      ? copy.portionIndividualDetail
-                      : fill(copy.portionSharedDetail, { count: dish.servings })}
-                  </p>
-                  <DishCard
-                    dish={dish}
-                    locale={locale}
-                    href={`/dishes/${dish.id}`}
-                    addLabel={copy.add}
-                    unavailableLabel={copy.unavailable}
-                    imageFallbackLabel={copy.fixture}
-                    onAdd={dish.available ? () => onAdd(dish) : undefined}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex min-w-0 flex-col gap-4" aria-labelledby="catalogue-cooks">
-        <div className="flex max-w-2xl flex-col gap-2">
-          <h2 id="catalogue-cooks" className="text-xl font-medium tracking-tight">
-            {copy.cooksHeading}
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">{copy.cooksLead}</p>
+            <option value="">All cooks</option>
+            {cooks.map((cook) => (
+              <option key={cook.id} value={cook.id}>
+                {cook.displayName}
+              </option>
+            ))}
+          </select>
         </div>
-        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          {cooks.map((cook) => {
-            const count = dishes.filter((dish) => dish.cookId === cook.id).length;
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <FilterChip pressed={category === null} onClick={() => setCategory(null)}>
+            All dishes
+          </FilterChip>
+          {presentCategories(photographed).map((item) => (
+            <FilterChip key={item} pressed={category === item} onClick={() => setCategory((current) => (current === item ? null : item))}>
+              {categoryLabel(item)}
+            </FilterChip>
+          ))}
+        </div>
+        <div className="mt-2 flex gap-2 overflow-x-auto">
+          {(["gluten-free", "dairy-free", "vegetarian"] as const).map((item) => (
+            <FilterChip key={item} pressed={diet === item} onClick={() => setDiet((current) => (current === item ? null : item))}>
+              {dietLabel(item)}
+            </FilterChip>
+          ))}
+        </div>
+      </section>
+      <p className="py-5 text-xs text-muted-foreground">
+        {filterSummary(category, diet, state.cookId, cooks, state.query)} · {visible.length}
+      </p>
+      {notice ? (
+        <p className="pb-4 text-sm" aria-live="polite">
+          {notice}
+        </p>
+      ) : null}
+      {dishes.length === 0 ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">{copy.empty}</p>
+      ) : visible.length === 0 ? (
+        <p className="py-16 text-center text-sm text-muted-foreground" role="status">
+          No dishes match your filters. Try another search or category.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+          {visible.map(({ dish, sizes }) => {
+            const meta = MENU_META[dish.id];
+            const cook = cooks.find((item) => item.id === dish.cookId);
+            const name = dish.name.en;
+            const several = sizes.length > 1;
             return (
-              <li key={cook.id} className="flex min-w-0 flex-col gap-3">
-                <CookCard cook={cook} locale={locale} href={`/cooks/${cook.id}`} imageFallbackLabel={copy.fixture} />
-                <p className="text-xs text-muted-foreground">
-                  {count === 1 ? copy.menuCountOne : fill(copy.menuCount, { count })}
-                </p>
+              <li key={meta?.group ?? dish.id} className="min-w-0">
+                <DishCard
+                  dish={dish}
+                  locale="en"
+                  href={`/dishes/${dish.id}`}
+                  addLabel={`Add ${name}`}
+                  unavailableLabel="Sold out"
+                  imageFallbackLabel={name.charAt(0)}
+                  cookName={cook?.displayName}
+                  cookHref={cook ? `/cooks/${cook.id}` : undefined}
+                  tag={meta?.badge === "holiday" ? "Holiday" : meta?.badge === "new" ? "New" : meta?.dietary[0] ? dietLabel(meta.dietary[0]) : null}
+                  priceLabel={meta && !meta.priced ? "Price coming soon" : undefined}
+                  sizeLabel={several ? null : meta?.sizeLabel}
+                  photoFit={meta?.photoFit}
+                  photoPosition={meta?.photoPosition}
+                  sizeOptions={
+                    several
+                      ? sizes.map((size) => {
+                          const label = MENU_META[size.id]?.sizeLabel ?? "";
+                          return {
+                            id: size.id,
+                            label,
+                            priceCents: size.priceCents,
+                            available: size.available,
+                            addLabel: `Add ${name}, ${label}`,
+                            onAdd: () => onAdd(size),
+                          };
+                        })
+                      : undefined
+                  }
+                  onAdd={!several && dish.available ? () => onAdd(dish) : undefined}
+                />
               </li>
             );
           })}
         </ul>
-      </section>
+      )}
     </div>
+  );
+}
+
+const categoryLabels: Record<MenuCategory, string> = {
+  holiday: "Holiday table",
+  bread: "Bread and baking",
+  mains: "Mains",
+  desserts: "Desserts",
+  preserves: "Preserves and ferments",
+  frozen: "Frozen and ready to cook",
+};
+
+const dietLabels: Record<string, string> = {
+  "gluten-free": "Gluten-free",
+  "dairy-free": "Dairy-free",
+  vegetarian: "Vegetarian",
+};
+
+function categoryLabel(category: MenuCategory): string {
+  return categoryLabels[category];
+}
+
+function dietLabel(diet: string): string {
+  return dietLabels[diet] ?? diet;
+}
+
+function presentCategories(dishes: Dish[]): MenuCategory[] {
+  const order: MenuCategory[] = ["holiday", "bread", "mains", "desserts", "preserves", "frozen"];
+  return order.filter((category) => dishes.some((dish) => MENU_META[dish.id]?.category === category));
+}
+
+function filterSummary(category: MenuCategory | null, diet: string | null, cookId: string | null, cooks: CookPublic[], query: string): string {
+  const labels = [
+    category ? categoryLabel(category) : null,
+    diet ? dietLabel(diet) : null,
+    cooks.find((cook) => cook.id === cookId)?.displayName,
+    query.trim() ? `“${query.trim()}”` : null,
+  ].filter(Boolean);
+  return labels.length ? labels.join(" · ") : "All dishes";
+}
+
+function FilterChip({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-medium transition-colors ${pressed ? "bg-bar text-bar-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -188,27 +230,3 @@ function noticeFor(result: AddDishResult | null, added: string, cartFull: string
   return null;
 }
 
-function FilterGroup({ legend, children }: { legend: string; children: ReactNode }) {
-  return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="text-sm font-medium">{legend}</legend>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </fieldset>
-  );
-}
-
-function FilterButton({
-  pressed,
-  onClick,
-  children,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Button type="button" variant={pressed ? "default" : "outline"} className="min-h-tap" aria-pressed={pressed} onClick={onClick}>
-      {children}
-    </Button>
-  );
-}

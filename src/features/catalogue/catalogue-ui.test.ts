@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MOCK_COOKS } from "@/data/mock/cooks";
 import { MOCK_DISHES } from "@/data/mock/dishes";
 import { formatCents } from "@/domain";
+import { menuCards } from "@/data/mock/holiday-menu";
 import { CatalogueHome } from "@/features/catalogue/catalogue-home";
 import { DishDetail } from "@/features/catalogue/dish-detail";
 import { catalogueMessages } from "@/features/catalogue/i18n";
@@ -39,72 +40,79 @@ describe("catalogue home", () => {
   });
 
   it("browses food first and resets combined filters", () => {
+    const onTheMenu = menuCards(dishes.filter((dish) => dish.imagePath));
     renderCatalogue();
-    expect(screen.getByRole("heading", { level: 1, name: "A comida primeiro." })).toBeTruthy();
-    expect(screen.getByText("50 pratos")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Caldo verde" })).toBeTruthy();
-    expect(screen.getAllByText(catalogueMessages.pt.fixture).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { level: 1, name: "Let local chefs help with your holiday table" })).toBeTruthy();
+    expect(screen.getByText(`All dishes · ${onTheMenu.length}`)).toBeTruthy();
+    const lasagna = screen.getByRole("heading", { name: "Lasagna Bolognese" }).closest("article");
+    expect(lasagna).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByText("800 g, serves 2")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByText("€18")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByText("€55")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getAllByRole("button")).toHaveLength(4);
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Procurar pratos ou cozinheiros" }), {
-      target: { value: "arroz" },
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
+      target: { value: "lasagna" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Kenji Okada" }));
-    expect(screen.getByRole("link", { name: "Sopa de miso e arroz" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Arroz de pato" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Para partilhar" }));
-    expect(screen.getByRole("status").textContent).toContain("Nada corresponde");
+    fireEvent.change(screen.getByRole("combobox", { name: "All cooks" }), { target: { value: "cook_nonno" } });
+    expect(screen.getByRole("link", { name: "Lasagna Bolognese" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Classic kimchi" })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "All cooks" }), { target: { value: "vita" } });
+    expect(screen.getByRole("status").textContent).toContain("No dishes match");
 
-    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(screen.getByText("50 pratos")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Arroz de pato" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "All cooks" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), { target: { value: "" } });
+    expect(screen.getByText(`All dishes · ${onTheMenu.length}`)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Classic kimchi" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Panettone" })).toBeNull();
   });
 
   it("hides the add action on an unavailable dish and explains no matches", () => {
     renderCatalogue();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Procurar pratos ou cozinheiros" }), {
-      target: { value: "Pudim de pão" },
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
+      target: { value: "Buckwheat bread" },
     });
-    const card = screen.getByRole("heading", { name: "Pudim de pão" }).closest("article");
+    const card = screen.getByRole("heading", { name: "Buckwheat bread" }).closest("article");
     expect(card).toBeTruthy();
-    expect(within(card as HTMLElement).queryByRole("button", { name: "Adicionar" })).toBeNull();
-    expect(within(card as HTMLElement).getByText("Esgotado")).toBeTruthy();
+    expect(within(card as HTMLElement).queryByRole("button", { name: "Add Buckwheat bread" })).toBeNull();
+    expect(within(card as HTMLElement).getByText("Price coming soon")).toBeTruthy();
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Procurar pratos ou cozinheiros" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
       target: { value: "não existe" },
     });
-    expect(screen.getByRole("status").textContent).toContain("Nada corresponde");
+    expect(screen.getByRole("status").textContent).toContain("No dishes match");
   });
 
   it("uses the cart hook when a second cook needs confirmation", () => {
     renderCatalogue();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Procurar pratos ou cozinheiros" }), {
-      target: { value: "Bento de karaage" },
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
+      target: { value: "Tkemali" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Tkemali" }));
     expect(screen.getByText("Adicionado ao pedido.")).toBeTruthy();
-    expect(getCartSnapshot().cookId).toBe("cook_kenji");
+    expect(getCartSnapshot().cookId).toBe("keer");
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Procurar pratos ou cozinheiros" }), {
-      target: { value: "Caldo verde" },
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
+      target: { value: "Involtini" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Involtini di Pollo" }));
     expect(screen.getByRole("heading", { name: "Trocar de cozinheiro?" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("heading", { name: "Trocar de cozinheiro?" })).toBeNull();
-    expect(getCartSnapshot().cookId).toBe("cook_kenji");
+    expect(getCartSnapshot().cookId).toBe("keer");
 
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Involtini di Pollo" }));
     fireEvent.click(screen.getByRole("button", { name: "Substituir" }));
     expect(screen.queryByRole("heading", { name: "Trocar de cozinheiro?" })).toBeNull();
-    expect(getCartSnapshot().cookId).toBe("cook_marta");
-    expect(getCartSnapshot().lines.map((line) => line.dishId)).toEqual(["dish_01"]);
+    expect(getCartSnapshot().cookId).toBe("cook_nonno");
+    expect(getCartSnapshot().lines.map((line) => line.dishId)).toEqual(["dish_involtini"]);
   });
 
   it("shows an empty catalogue without inventing dishes", () => {
     renderCatalogue([]);
     expect(screen.getByText(catalogueMessages.pt.empty)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Caldo verde" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Lasagna Bolognese" })).toBeNull();
   });
 });
 
@@ -120,34 +128,33 @@ describe("dish detail", () => {
   });
 
   it("shows price, portion, missing ingredients, and supplied allergens", () => {
-    const bacalhau = dishes.find((dish) => dish.id === "dish_02");
-    const marta = cooks.find((cook) => cook.id === "cook_marta");
-    if (!bacalhau || !marta) throw new Error("missing fixture");
-    render(tree(createElement(DishDetail, { dish: bacalhau, cook: marta })));
-    expect(screen.getByRole("heading", { level: 1, name: "Bacalhau à Brás" })).toBeTruthy();
-    expect(document.body.textContent?.replace(/\s/g, " ")).toContain(formatCents(bacalhau.priceCents, "pt").replace(/\s/g, " "));
+    const lasagna = dishes.find((dish) => dish.id === "dish_lasagna_bolognese");
+    const nonno = cooks.find((cook) => cook.id === "cook_nonno");
+    if (!lasagna || !nonno) throw new Error("missing fixture");
+    render(tree(createElement(DishDetail, { dish: lasagna, cook: nonno })));
+    expect(screen.getByRole("heading", { level: 1, name: "Lasagna Bolognese" })).toBeTruthy();
+    expect(document.body.textContent?.replace(/\s/g, " ")).toContain(formatCents(lasagna.priceCents, "pt").replace(/\s/g, " "));
     expect(screen.getByText("Prato para partilhar, 2 porções")).toBeTruthy();
     expect(screen.getByText(catalogueMessages.pt.ingredientsMissing)).toBeTruthy();
-    expect(screen.getByText("peixe, ovos, leite")).toBeTruthy();
-    expect(screen.getByText(catalogueMessages.pt.fixture)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Marta Alves" }).getAttribute("href")).toBe("/cooks/cook_marta");
+    expect(screen.getByText(catalogueMessages.pt.allergensMissing)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mr. Nonno" }).getAttribute("href")).toBe("/cooks/cook_nonno");
   });
 
   it("does not add a dish that is unavailable", () => {
-    const pudim = dishes.find((dish) => dish.id === "dish_10");
-    const marta = cooks.find((cook) => cook.id === "cook_marta");
-    if (!pudim || !marta) throw new Error("missing fixture");
-    render(tree(createElement(DishDetail, { dish: pudim, cook: marta })));
+    const bread = dishes.find((dish) => dish.id === "dish_buckwheat");
+    const vita = cooks.find((cook) => cook.id === "vita");
+    if (!bread || !vita) throw new Error("missing fixture");
+    render(tree(createElement(DishDetail, { dish: bread, cook: vita })));
     expect(screen.queryByRole("button", { name: "Adicionar" })).toBeNull();
     expect(screen.getByText("Esgotado")).toBeTruthy();
-    expect(screen.getByText("glúten, ovos, leite")).toBeTruthy();
+    expect(screen.getByText("Preço em breve")).toBeTruthy();
   });
 
   it("says when allergens were not supplied", () => {
-    const soup = dishes.find((dish) => dish.id === "dish_04");
-    const marta = cooks.find((cook) => cook.id === "cook_marta");
-    if (!soup || !marta) throw new Error("missing fixture");
-    render(tree(createElement(DishDetail, { dish: soup, cook: marta })));
+    const lasagna = dishes.find((dish) => dish.id === "dish_lasagna_bolognese");
+    const nonno = cooks.find((cook) => cook.id === "cook_nonno");
+    if (!lasagna || !nonno) throw new Error("missing fixture");
+    render(tree(createElement(DishDetail, { dish: lasagna, cook: nonno })));
     expect(screen.getByText(catalogueMessages.pt.allergensMissing)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Adicionar" })).toBeTruthy();
   });

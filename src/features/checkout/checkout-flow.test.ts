@@ -137,7 +137,8 @@ describe("checkout form", () => {
     resolveFetch(jsonResponse(503, { error: { code: "persistence_unavailable", message: "down" } }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/could not be saved/i);
     expect(cartActions.clear).not.toHaveBeenCalled();
-    expect(open).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith("about:blank", "_blank");
+    expect(open.mock.calls.some((call) => String(call[0]).includes("wa.me"))).toBe(false);
   });
 
   it("reuses the idempotency key for the same request and rotates it when the note changes", async () => {
@@ -192,7 +193,7 @@ describe("checkout form", () => {
     await screen.findByRole("alert");
     expect(requestBody(1).lines[0]?.expectedUnitPriceCents).toBe(800);
     expect(headerKey(1)).not.toBe(headerKey(0));
-    expect(open).not.toHaveBeenCalled();
+    expect(open.mock.calls.some((call) => String(call[0]).includes("wa.me"))).toBe(false);
     expect(cartActions.clear).not.toHaveBeenCalled();
   });
 
@@ -229,7 +230,8 @@ describe("checkout form", () => {
         }),
       ),
     );
-    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    const popup = { closed: false, location: { replace: vi.fn() }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(popup as unknown as Window);
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     render(createElement(CheckoutForm));
@@ -243,7 +245,8 @@ describe("checkout form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(message));
     expect(cartActions.clear).toHaveBeenCalledTimes(1);
-    expect(open).not.toHaveBeenCalled();
+    expect(popup.location.replace).toHaveBeenCalledWith(expect.stringContaining("https://wa.me/351910000001"));
+    expect(popup.close).not.toHaveBeenCalled();
   });
 
   it("keeps the cart when the returned link is not wa.me", async () => {

@@ -9,8 +9,8 @@ import { CartProvider, useCart } from "@/features/cart/cart-context";
 import { resetCartStoreForTests } from "@/features/cart/store";
 import { LocaleProvider } from "@/features/i18n";
 
-const caldo = MOCK_DISHES[0];
-const karaage = MOCK_DISHES[10];
+const caldo = MOCK_DISHES.find((dish) => dish.id === "dish_lasagna_bolognese");
+const karaage = MOCK_DISHES.find((dish) => dish.id === "dish_kimchi");
 
 function Harness() {
   const { cart, addDish, updateQuantity } = useCart();
@@ -40,24 +40,24 @@ describe("cart provider", () => {
   it("keeps the cart when a second cook is cancelled and replaces it when confirmed", () => {
     render(createElement(LocaleProvider, null, createElement(CartProvider, null, createElement(Harness))));
     fireEvent.click(screen.getByRole("button", { name: "add-caldo" }));
-    expect(screen.getByText("dish_01:1")).toBeTruthy();
+    expect(screen.getByText("dish_lasagna_bolognese:1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "add-karaage" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(screen.getByText("dish_01:1")).toBeTruthy();
-    expect(localStorage.getItem(CART_STORAGE_KEY)).toContain("dish_01");
-    expect(localStorage.getItem(CART_STORAGE_KEY)).not.toContain("dish_11");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("dish_lasagna_bolognese:1")).toBeTruthy();
+    expect(localStorage.getItem(CART_STORAGE_KEY)).toContain("dish_lasagna_bolognese");
+    expect(localStorage.getItem(CART_STORAGE_KEY)).not.toContain("dish_kimchi");
 
     fireEvent.click(screen.getByRole("button", { name: "add-karaage" }));
-    fireEvent.click(screen.getByRole("button", { name: "Substituir" }));
-    expect(screen.getByText("dish_11:2")).toBeTruthy();
-    expect(screen.getByText("cook_kenji")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    expect(screen.getByText("dish_kimchi:2")).toBeTruthy();
+    expect(screen.getByText("anna")).toBeTruthy();
   });
 
   it("caps quantity and removes the cook with the last line", () => {
     render(createElement(LocaleProvider, null, createElement(CartProvider, null, createElement(Harness))));
     fireEvent.click(screen.getByRole("button", { name: "add-caldo" }));
     fireEvent.click(screen.getByRole("button", { name: "cap-caldo" }));
-    expect(screen.getByText("dish_01:20")).toBeTruthy();
+    expect(screen.getByText("dish_lasagna_bolognese:20")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "drop-caldo" }));
     expect(screen.getByText("none")).toBeTruthy();
   });

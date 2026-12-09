@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import type { Cart } from "../src/domain/cart";
 import { DEV_AUTH_USER, dishById, stubHeaders } from "./fixtures/seed";
 import { cartLink, dishArticle, installCart, useDesktop } from "./helpers/page";
 
 function soupCart(): Cart {
-  const dish = dishById("dish_01");
+  const dish = dishById("dish_lasagna_bolognese");
   return {
     cookId: dish.cookId,
     lines: [
@@ -31,27 +31,27 @@ test.describe("auth", () => {
     await expect(session.json()).resolves.toEqual({ status: "anonymous", user: null });
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "A comida primeiro." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Let local chefs help with your holiday table" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sair" })).toHaveCount(0);
 
     await installCart(page, soupCart());
     await page.goto("/checkout");
     await expect(page.getByText("Entra com Google para preparar o pedido. O carrinho mantém-se neste browser.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Preparar pedido para WhatsApp" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
     await expect(page.getByText("Um pedido preparado não está confirmado, enviado nem pago. O cozinheiro confirma contigo no WhatsApp.")).toBeVisible();
   });
 
   test("google sign-in failure stays on checkout and browsing still works", async ({ page }) => {
     await installCart(page, soupCart());
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Continuar com Google" }).click();
+    await page.getByRole("button", { name: "Continue with Google" }).click();
     await expect(page.getByText("O início de sessão Google ainda não está configurado neste ambiente.")).toBeVisible();
     await expect(page).toHaveURL(/\/checkout$/);
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toHaveCount(0);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Caldo verde", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lasagna Bolognese", exact: true })).toBeVisible();
     await expect(cartLink(page, 1)).toBeVisible();
   });
 
@@ -84,9 +84,9 @@ test.describe("auth", () => {
     const signedIn = await authenticated.newPage();
     await signedIn.setViewportSize({ width: 1280, height: 900 });
     await signedIn.goto("/");
-    await dishArticle(signedIn, "Caldo verde").getByRole("button", { name: "Adicionar" }).click();
+    await dishArticle(signedIn, "Lasagna Bolognese").getByRole("button", { name: "Add Lasagna Bolognese" }).click();
     await signedIn.goto("/checkout");
-    await expect(signedIn.getByRole("button", { name: "Preparar pedido para WhatsApp" })).toBeVisible();
+    await expect(signedIn.getByRole("button", { name: "Prepare WhatsApp request" })).toBeVisible();
     await expect(signedIn.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
 
     const state = await authenticated.storageState();
@@ -97,8 +97,8 @@ test.describe("auth", () => {
     const anonymous = await other.newPage();
     await anonymous.setViewportSize({ width: 1280, height: 900 });
     await anonymous.goto("/checkout");
-    await expect(anonymous.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
-    await expect(anonymous.getByRole("button", { name: "Preparar pedido para WhatsApp" })).toHaveCount(0);
+    await expect(anonymous.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(anonymous.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
     await expect(anonymous.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
     await expect(anonymous.getByText("E2E Customer")).toHaveCount(0);
     await expect(cartLink(anonymous, 1)).toBeVisible();
@@ -111,10 +111,10 @@ test.describe("auth", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await installCart(page, soupCart());
     await page.goto("/checkout");
-    await expect(page.getByRole("button", { name: "Preparar pedido para WhatsApp" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prepare WhatsApp request" })).toBeVisible();
 
     await page.getByRole("button", { name: "Sair" }).click();
-    await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await expect(page.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
     await expect(page.getByText("E2E Customer")).toHaveCount(0);
     await context.close();

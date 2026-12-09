@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { type APIRequestContext } from "@playwright/test";
+import { expect, test } from "./test";
 import { DEV_AUTH_USER, SEED_WHATSAPP_E164, stubHeaders } from "./fixtures/seed";
 
 test.describe("checkout API without a customer", () => {
@@ -6,7 +7,7 @@ test.describe("checkout API without a customer", () => {
     const response = await request.post("/api/requests", {
       data: {
         locale: "pt",
-        lines: [{ dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 }],
+        lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 }],
       },
     });
     expect(response.status()).toBe(401);
@@ -34,31 +35,31 @@ test.describe("checkout API against the mock store", () => {
       locale: "pt",
       note: "  Sem cebola  ",
       lines: [
-        { dishId: "dish_01", quantity: 2, expectedUnitPriceCents: 750 },
-        { dishId: "dish_02", quantity: 1, expectedUnitPriceCents: 1450 },
+        { dishId: "dish_lasagna_bolognese", quantity: 2, expectedUnitPriceCents: 1800 },
+        { dishId: "dish_lasagna_pesto", quantity: 1, expectedUnitPriceCents: 2700 },
       ],
     });
     expect(response.status()).toBe(201);
     const body = await response.json();
     expect(body).toMatchObject({
       status: "submitted",
-      cookId: "cook_marta",
+      cookId: "cook_nonno",
       locale: "pt",
       currency: "EUR",
-      totalCents: 2950,
+      totalCents: 6300,
     });
     expect(body.requestId).toMatch(/^req_/);
     expect(body.lines).toEqual([
-      expect.objectContaining({ dishId: "dish_01", quantity: 2, unitPriceCents: 750, lineTotalCents: 1500 }),
-      expect.objectContaining({ dishId: "dish_02", quantity: 1, unitPriceCents: 1450, lineTotalCents: 1450 }),
+      expect.objectContaining({ dishId: "dish_lasagna_bolognese", quantity: 2, unitPriceCents: 1800, lineTotalCents: 3600 }),
+      expect.objectContaining({ dishId: "dish_lasagna_pesto", quantity: 1, unitPriceCents: 2700, lineTotalCents: 2700 }),
     ]);
     const url = new URL(body.whatsappUrl);
     expect(url.origin).toBe("https://wa.me");
-    expect(url.pathname).toBe(`/${SEED_WHATSAPP_E164.cook_marta.replace(/\D/g, "")}`);
+    expect(url.pathname).toBe(`/${SEED_WHATSAPP_E164.cook_nonno.replace(/\D/g, "")}`);
     const text = url.searchParams.get("text") ?? "";
-    expect(text).toContain("Caldo verde");
-    expect(text).toContain("Bacalhau à Brás");
-    expect(text).toContain("29,50");
+    expect(text).toContain("Lasagna Bolognese");
+    expect(text).toContain("Lasagna Pesto");
+    expect(text).toContain("63,00");
     expect(text).toContain(`Referência ${body.requestId}`);
     expect(text).toContain("Este pedido ainda não está confirmado.");
     expect(text).toContain("Sem cebola");
@@ -68,21 +69,21 @@ test.describe("checkout API against the mock store", () => {
   test("rejects tampered prices, mixed cooks, unavailable dishes, and bad quantities", async ({ request }) => {
     const price = await post(request, {
       locale: "pt",
-      lines: [{ dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 1 }],
+      lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1 }],
     });
     expect(price.status()).toBe(409);
     await expect(price.json()).resolves.toMatchObject({
       error: {
         code: "price_changed",
-        priceChanges: [{ dishId: "dish_01", expectedUnitPriceCents: 1, currentUnitPriceCents: 750 }],
+        priceChanges: [{ dishId: "dish_lasagna_bolognese", expectedUnitPriceCents: 1, currentUnitPriceCents: 1800 }],
       },
     });
 
     const mixed = await post(request, {
       locale: "en",
       lines: [
-        { dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 },
-        { dishId: "dish_11", quantity: 1, expectedUnitPriceCents: 1350 },
+        { dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 },
+        { dishId: "dish_kimchi", quantity: 1, expectedUnitPriceCents: 900 },
       ],
     });
     expect(mixed.status()).toBe(409);
@@ -90,12 +91,12 @@ test.describe("checkout API against the mock store", () => {
 
     const unavailable = await post(request, {
       locale: "pt",
-      lines: [{ dishId: "dish_10", quantity: 1, expectedUnitPriceCents: 800 }],
+      lines: [{ dishId: "dish_buckwheat", quantity: 1, expectedUnitPriceCents: 100 }],
     });
     expect(unavailable.status()).toBe(409);
     const unavailableBody = await unavailable.json();
     expect(unavailableBody.error.code).toBe("unavailable");
-    expect(unavailableBody.error.dishIds).toContain("dish_10");
+    expect(unavailableBody.error.dishIds).toContain("dish_buckwheat");
 
     const missing = await post(request, {
       locale: "pt",
@@ -105,18 +106,18 @@ test.describe("checkout API against the mock store", () => {
     await expect(missing.json()).resolves.toMatchObject({ error: { code: "unavailable" } });
 
     for (const body of [
-      { locale: "pt", lines: [{ dishId: "dish_01", quantity: 0, expectedUnitPriceCents: 750 }] },
-      { locale: "pt", lines: [{ dishId: "dish_01", quantity: 21, expectedUnitPriceCents: 750 }] },
+      { locale: "pt", lines: [{ dishId: "dish_lasagna_bolognese", quantity: 0, expectedUnitPriceCents: 1800 }] },
+      { locale: "pt", lines: [{ dishId: "dish_lasagna_bolognese", quantity: 21, expectedUnitPriceCents: 1800 }] },
       { locale: "pt", lines: [] },
       {
         locale: "pt",
         lines: [
-          { dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 },
-          { dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 },
+          { dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 },
+          { dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 },
         ],
       },
-      { locale: "fr", lines: [{ dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 }] },
-      { locale: "pt", note: "x".repeat(501), lines: [{ dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 }] },
+      { locale: "fr", lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 }] },
+      { locale: "pt", note: "x".repeat(501), lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 }] },
       "not-json",
     ]) {
       const response =
@@ -134,7 +135,7 @@ test.describe("checkout API against the mock store", () => {
   test("repeating an idempotency key returns the same submitted request", async ({ request }) => {
     const body = {
       locale: "pt" as const,
-      lines: [{ dishId: "dish_04", quantity: 1, expectedUnitPriceCents: 650 }],
+      lines: [{ dishId: "dish_sauerkraut", quantity: 1, expectedUnitPriceCents: 600 }],
     };
     const headers = { "idempotency-key": "idem_e2e_dish_04" };
     const first = await request.post("/api/requests", { data: body, headers });
@@ -144,7 +145,7 @@ test.describe("checkout API against the mock store", () => {
     const a = await first.json();
     const b = await second.json();
     expect(b.requestId).toBe(a.requestId);
-    expect(b.totalCents).toBe(650);
+    expect(b.totalCents).toBe(600);
     expect(a.status).toBe("submitted");
   });
 });

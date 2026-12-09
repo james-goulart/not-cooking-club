@@ -4,17 +4,31 @@ export function FoodMedia({
   imagePath,
   title,
   fixtureLabel,
+  objectFit = "cover",
+  objectPosition = "center",
 }: {
   imagePath: string | null;
   title: string;
   fixtureLabel: string;
+  objectFit?: "cover" | "contain";
+  objectPosition?: string;
 }) {
   const src = publicImageSrc(imagePath);
   if (src) {
     return (
       // Storage keys are not public URLs yet, and next/image remote patterns are not configured.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={title} className="aspect-[4/3] w-full rounded-xl border object-cover" />
+      <img
+        src={src}
+        alt={title}
+        width={960}
+        height={720}
+        decoding="async"
+        loading="eager"
+        fetchPriority="high"
+        className={`aspect-[4/3] w-full rounded-xl border bg-placeholder ${objectFit === "contain" ? "object-contain" : "object-cover"}`}
+        style={{ objectPosition }}
+      />
     );
   }
 

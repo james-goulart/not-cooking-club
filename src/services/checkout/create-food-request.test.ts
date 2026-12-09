@@ -13,8 +13,10 @@ import {
 const contacts = {
   async getContact(cookId: string) {
     const phones: Record<string, string> = {
-      cook_marta: "+351910000001",
-      cook_kenji: "+351910000002",
+      cook_nonno: "+351910000001",
+      anna: "+351910000004",
+      keer: "+351910000002",
+      vita: "+351910000003",
     };
     const whatsappE164 = phones[cookId];
     return whatsappE164 ? { cookId, whatsappE164 } : null;
@@ -79,9 +81,9 @@ describe("createFoodRequest", () => {
   });
 
   it("rejects mixed cooks, price changes, and unavailable dishes", async () => {
-    const caldo = MOCK_DISHES[0];
-    const karaage = MOCK_DISHES[10];
-    const pudding = MOCK_DISHES[9];
+    const caldo = MOCK_DISHES.find((dish) => dish.id === "dish_lasagna_bolognese");
+    const karaage = MOCK_DISHES.find((dish) => dish.id === "dish_kimchi");
+    const pudding = MOCK_DISHES.find((dish) => dish.id === "dish_buckwheat");
     if (!caldo || !karaage || !pudding) throw new Error("missing fixture");
 
     const mixed = await createFoodRequest(

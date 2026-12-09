@@ -4,6 +4,10 @@ export interface CatalogueCopy extends Record<string, string> {
   eyebrow: string;
   headline: string;
   intro: string;
+  meetCooks: string;
+  trustCooks: string;
+  trustReply: string;
+  trustPickup: string;
   cooksHeading: string;
   cooksLead: string;
   foodHeading: string;
@@ -65,13 +69,17 @@ export interface CatalogueCopy extends Record<string, string> {
 
 export const catalogueMessages: Record<Locale, CatalogueCopy> = {
   pt: {
-    eyebrow: "Lisboa, cinco cozinhas",
-    headline: "A comida primeiro.",
+    eyebrow: "Orders until 27 December",
+    headline: "Let local chefs help with your holiday table",
     intro:
-      "Pratos de casa, feitos por quem cozinha de verdade. Escolhe o que queres comer; a pessoa, a zona e o pedido aparecem a seguir. O pedido segue por WhatsApp e ainda não é uma encomenda confirmada.",
-    cooksHeading: "As cozinhas",
-    cooksLead: "Cinco pessoas, cinco zonas de Lisboa. Abre uma cozinha para ver só o que ela faz.",
-    foodHeading: "O que há para comer",
+      "Order salads, mains and desserts until 27 December. Each cook confirms your order on WhatsApp, and you pay them directly.",
+    meetCooks: "Meet the {count} cooks",
+    trustCooks: "{count} cooks in Lisbon",
+    trustReply: "Cooks reply within 24h",
+    trustPickup: "You pick up or book a courier",
+    cooksHeading: "Os cozinheiros",
+    cooksLead: "Quatro cozinhas à volta de Lisboa. Abre uma para ver só o que ela faz.",
+    foodHeading: "O catálogo",
     searchLabel: "Procurar pratos ou cozinheiros",
     searchPlaceholder: "Nome do prato, descrição ou cozinheiro",
     cookFilter: "Cozinheiro",
@@ -129,13 +137,17 @@ export const catalogueMessages: Record<Locale, CatalogueCopy> = {
     allergen_molluscs: "moluscos",
   },
   en: {
-    eyebrow: "Lisbon, five kitchens",
-    headline: "Food first.",
+    eyebrow: "Orders until 27 December",
+    headline: "Let local chefs help with your holiday table",
     intro:
-      "Home cooking from independent cooks. Pick the dish; the person, the neighbourhood, and the request come next. The request goes out on WhatsApp and is not a confirmed order.",
-    cooksHeading: "The kitchens",
-    cooksLead: "Five people, five parts of Lisbon. Open a kitchen to see only what they cook.",
-    foodHeading: "What there is to eat",
+      "Order salads, mains and desserts until 27 December. Each cook confirms your order on WhatsApp, and you pay them directly.",
+    meetCooks: "Meet the {count} cooks",
+    trustCooks: "{count} cooks in Lisbon",
+    trustReply: "Cooks reply within 24h",
+    trustPickup: "You pick up or book a courier",
+    cooksHeading: "The cooks",
+    cooksLead: "Four kitchens around Lisbon. Open one to see only what they cook.",
+    foodHeading: "The catalogue",
     searchLabel: "Search dishes or cooks",
     searchPlaceholder: "Dish name, description, or cook",
     cookFilter: "Cook",

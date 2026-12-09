@@ -3,13 +3,12 @@ import { CART_STORAGE_KEY } from "../../src/domain/limits";
 import { MOCK_COOKS } from "../../src/data/mock/cooks";
 import { MOCK_DISHES } from "../../src/data/mock/dishes";
 
-/** Fictional seed numbers. Mirrors the server-only mock; not imported from it. */
+/** Mirrors the server-only mock contacts. Not imported from that file. */
 export const SEED_WHATSAPP_E164: Record<string, string> = {
-  cook_marta: "+351910000001",
-  cook_kenji: "+351910000002",
-  cook_aisha: "+351910000003",
-  cook_rui: "+351910000004",
-  cook_ines: "+351910000005",
+  vita: "+351910000001",
+  keer: "+351910000002",
+  cook_nonno: "+351966524280",
+  anna: "+351910000004",
 };
 
 export const stubHeaders = {

@@ -18,7 +18,7 @@ describe("database access contract", () => {
     expect(seed).toBe(buildSeedSql().replace(/\r\n/g, "\n"));
     expect(seed).toContain("-- select set_config('ntec.allow_fixture_seed', 'on', true);");
     expect(seed.match(/dish_/g)?.length).toBe(MOCK_DISHES.length);
-    expect(seed).toContain("dish_10");
+    expect(seed).toContain("dish_buckwheat");
     expect(seed).toContain("false");
     expect(seed).not.toContain("\nselect set_config");
   });

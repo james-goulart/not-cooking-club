@@ -21,15 +21,15 @@ function browse(state: Partial<typeof initialBrowseState>, source: Dish[] = dish
 describe("catalogue browse", () => {
   it("shows every active cook dish, including the unavailable one", () => {
     const visible = browse({});
-    expect(visible).toHaveLength(50);
+    expect(visible).toHaveLength(dishes.length);
     expect(visible.map((dish) => dish.cookId).every((id) => cooks.some((cook) => cook.id === id))).toBe(true);
-    expect(visible.some((dish) => dish.id === "dish_10" && dish.available === false)).toBe(true);
+    expect(visible.some((dish) => dish.id === "dish_buckwheat" && dish.available === false)).toBe(true);
   });
 
   it("keeps each cook menu to that cook", () => {
     for (const cook of cooks) {
       const menu = browse({ cookId: cook.id });
-      expect(menu).toHaveLength(10);
+      expect(menu.length).toBeGreaterThan(0);
       expect(menu.every((dish) => dish.cookId === cook.id)).toBe(true);
     }
   });
@@ -41,29 +41,28 @@ describe("catalogue browse", () => {
   });
 
   it("matches dish names, descriptions, and cook names in either language", () => {
-    expect(browse({ query: "caldo" }).some((dish) => dish.id === "dish_01")).toBe(true);
-    expect(browse({ query: "kale" }).some((dish) => dish.id === "dish_01")).toBe(true);
-    expect(browse({ query: "couve" }).some((dish) => dish.id === "dish_01")).toBe(true);
-    expect(browse({ query: "Ines" }).every((dish) => dish.cookId === "cook_ines")).toBe(true);
-    expect(browse({ query: "Inês" }).every((dish) => dish.cookId === "cook_ines")).toBe(true);
+    expect(browse({ query: "lasagna" }).some((dish) => dish.id === "dish_lasagna_bolognese")).toBe(true);
+    expect(browse({ query: "ragù" }).some((dish) => dish.id === "dish_lasagna_bolognese")).toBe(true);
+    expect(browse({ query: "Nonno" }).every((dish) => dish.cookId === "cook_nonno")).toBe(true);
+    expect(browse({ query: "Vita" }).every((dish) => dish.cookId === "vita")).toBe(true);
     expect(normalizeSearch("Açorda")).toBe("acorda");
   });
 
   it("combines cook, availability, and portion filters", () => {
-    const kenjiRice = browse({ query: "arroz", cookId: "cook_kenji" });
-    expect(kenjiRice.length).toBeGreaterThan(0);
-    expect(kenjiRice.every((dish) => dish.cookId === "cook_kenji")).toBe(true);
-    expect(kenjiRice.some((dish) => dish.id === "dish_03")).toBe(false);
-    expect(browse({ query: "arroz", cookId: "cook_kenji", portion: "shared" })).toEqual([]);
-    expect(browse({ cookId: "cook_kenji", portion: "shared" }).map((dish) => dish.id)).toEqual([
-      "dish_14",
-      "dish_19",
-      "dish_20",
+    const nonnoLasagna = browse({ query: "bolognese", cookId: "cook_nonno" });
+    expect(nonnoLasagna.map((dish) => dish.id)).toEqual([
+      "dish_lasagna_bolognese",
+      "dish_lasagna_bolognese_4",
+      "dish_lasagna_bolognese_6",
+      "dish_lasagna_bolognese_8",
     ]);
-    const ruiBowls = browse({ cookId: "cook_rui", portion: "individual", availability: "available" });
-    expect(ruiBowls).toHaveLength(9);
-    expect(ruiBowls.some((dish) => dish.id === "dish_37")).toBe(false);
-    expect(browse({ availability: "available" }).some((dish) => dish.id === "dish_10")).toBe(false);
+    expect(browse({ query: "bolognese", cookId: "anna" })).toEqual([]);
+    const sharedNonno = browse({ cookId: "cook_nonno", portion: "shared" });
+    expect(sharedNonno.every((dish) => dish.servings > 1)).toBe(true);
+    expect(sharedNonno.some((dish) => dish.id === "dish_lasagna_bolognese")).toBe(true);
+    const annaJars = browse({ cookId: "anna", portion: "individual", availability: "available" });
+    expect(annaJars.map((dish) => dish.id)).toEqual(["dish_kimchi", "dish_kimchi_spicy", "dish_kimchi_carrots"]);
+    expect(browse({ availability: "available" }).some((dish) => dish.id === "dish_buckwheat")).toBe(false);
   });
 
   it("resets back to the full catalogue", () => {
@@ -72,7 +71,7 @@ describe("catalogue browse", () => {
     const cleared = resetBrowse();
     expect(cleared).toEqual(initialBrowseState);
     expect(isBrowseDirty(cleared)).toBe(false);
-    expect(browse(cleared)).toHaveLength(50);
+    expect(browse(cleared)).toHaveLength(dishes.length);
   });
 
   it("returns an empty list when nothing matches", () => {

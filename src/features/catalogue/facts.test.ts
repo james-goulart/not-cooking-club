@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AddDishResult, Dish } from "@/domain";
 import { ALLERGENS } from "@/domain";
-import { allergenSummary, fill, publicImageSrc } from "@/features/catalogue/facts";
+import { allergenSummary, displayImageSrc, fill, publicImageSrc } from "@/features/catalogue/facts";
 import { allergenLabels, catalogueMessages } from "@/features/catalogue/i18n";
 import { offerDish } from "@/features/catalogue/offer-dish";
 
@@ -40,6 +40,11 @@ describe("dish facts", () => {
     expect(publicImageSrc("/fixtures/caldo.jpg")).toBe("/fixtures/caldo.jpg");
     expect(publicImageSrc("https://cdn.example/caldo.jpg")).toBe("https://cdn.example/caldo.jpg");
     expect(publicImageSrc("http://cdn.example/caldo.jpg")).toBeNull();
+    expect(displayImageSrc("https://cdn.example/catalogue/lasagna.webp", "card")).toBe(
+      "https://cdn.example/catalogue/lasagna-card.webp",
+    );
+    expect(displayImageSrc("https://cdn.example/catalogue/lasagna.webp")).toBe("https://cdn.example/catalogue/lasagna.webp");
+    expect(displayImageSrc("/catalogue/lasagna.webp?v=2", "card")).toBe("/catalogue/lasagna-card.webp?v=2");
   });
 
   it("fills count placeholders", () => {

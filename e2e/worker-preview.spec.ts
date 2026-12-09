@@ -12,16 +12,16 @@ test.describe("worker preview", () => {
       const home = await api.get("/");
       expect(home.status()).toBe(200);
       const html = await home.text();
-      expect(html).toContain("Nothing to Eat Club");
+      expect(html).toContain("Not Cooking Club");
       expect(html).not.toMatch(/91000000/);
 
       const assetHref = html.match(/\/_next\/static\/[^"']+\.css/)?.[0] ?? "/window.svg";
       const asset = await api.get(assetHref);
       expect(asset.status()).toBe(200);
 
-      const dish = await api.get("/dishes/dish_01");
+      const dish = await api.get("/dishes/dish_lasagna_bolognese");
       expect(dish.status()).toBe(200);
-      expect(await dish.text()).toContain("Caldo verde");
+      expect(await dish.text()).toContain("Lasagna Bolognese");
 
       const missing = await api.get("/dishes/dish_missing");
       expect(missing.status()).toBe(404);
@@ -41,7 +41,7 @@ test.describe("worker preview", () => {
         headers: stubHeaders,
         data: {
           locale: "pt",
-          lines: [{ dishId: "dish_01", quantity: 1, expectedUnitPriceCents: 750 }],
+          lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 }],
         },
       });
       expect(anonymous.status()).toBe(401);

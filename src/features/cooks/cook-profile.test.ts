@@ -38,16 +38,18 @@ describe("cook profile", () => {
       ),
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Marta Alves" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vita Gnevko" })).toBeTruthy();
     expect(screen.getByText(marta.bio.pt)).toBeTruthy();
-    expect(screen.getByText("Campo de Ourique, Lisboa")).toBeTruthy();
+    expect(screen.getByText("Cascais, Cascais")).toBeTruthy();
     expect(screen.getByText(cookMessages.pt.fulfilmentMissing)).toBeTruthy();
     expect(screen.getByText(cookMessages.pt.minimumMissing)).toBeTruthy();
-    expect(screen.getByText(cookMessages.pt.fixture)).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Vita Gnevko" })).toBeTruthy();
+    expect(screen.queryByText(cookMessages.pt.fixture)).toBeNull();
     expect(screen.queryByText(other.name.pt)).toBeNull();
-    expect(screen.getAllByRole("link").some((link) => link.getAttribute("href") === "/dishes/dish_01")).toBe(true);
+    expect(screen.getAllByRole("link").some((link) => link.getAttribute("href") === "/dishes/dish_buckwheat")).toBe(true);
+    expect(screen.queryByRole("heading", { name: "Panettone" })).toBeNull();
 
-    const pudim = screen.getByRole("heading", { name: "Pudim de pão" }).closest("article");
+    const pudim = screen.getByRole("heading", { name: "Buckwheat bread" }).closest("article");
     expect(pudim).toBeTruthy();
     expect(within(pudim as HTMLElement).queryByRole("button", { name: "Adicionar" })).toBeNull();
     expect(document.body.textContent).not.toContain("+351");

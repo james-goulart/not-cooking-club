@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { cn } from "cn";
 
 const ratios = {
@@ -11,21 +11,31 @@ const ratios = {
 
 export interface ImageFrameProps {
   src: string | null;
+  fallbackSrc?: string | null;
   alt: string;
   fallbackLabel: string;
   ratio?: keyof typeof ratios;
   className?: string;
+  objectFit?: "cover" | "contain";
+  objectPosition?: string;
+  priority?: boolean;
 }
 
-export function ImageFrame({ src, alt, fallbackLabel, ratio = "landscape", className }: ImageFrameProps) {
+export function ImageFrame({
+  src,
+  fallbackSrc,
+  alt,
+  fallbackLabel,
+  ratio = "landscape",
+  className,
+  objectFit = "cover",
+  objectPosition = "center",
+  priority = false,
+}: ImageFrameProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
-  const showImage = mounted && Boolean(src) && !failed;
+  const [current, setCurrent] = useState(src);
+  const showImage = Boolean(current) && !failed;
 
   return (
     <div className={cn("relative overflow-hidden bg-secondary", ratios[ratio], className)}>
@@ -34,11 +44,23 @@ export function ImageFrame({ src, alt, fallbackLabel, ratio = "landscape", class
           {/* Storage hosts are not known here, and next.config is outside this workstream. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            src={current ?? undefined}
             alt={alt}
-            className={cn("h-full w-full object-cover", loaded ? "opacity-100" : "opacity-0")}
+            width={400}
+            height={520}
+            decoding="async"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "low"}
+            className={cn("h-full w-full", objectFit === "contain" ? "object-contain" : "object-cover", loaded ? "opacity-100" : "opacity-0")}
+            style={{ objectPosition }}
             onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
+            onError={() => {
+              if (fallbackSrc && current !== fallbackSrc) {
+                setCurrent(fallbackSrc);
+                return;
+              }
+              setFailed(true);
+            }}
           />
           {loaded ? null : <div className="absolute inset-0 animate-pulse bg-muted" aria-hidden="true" />}
         </>

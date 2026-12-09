@@ -8,6 +8,12 @@ export function publicImageSrc(imagePath: string | null): string | null {
   return imagePath;
 }
 
+export function displayImageSrc(imagePath: string | null, size: "card" | "full" = "full"): string | null {
+  const src = publicImageSrc(imagePath);
+  if (!src || size === "full") return src;
+  return src.replace(/\.webp(?=$|\?)/, "-card.webp");
+}
+
 export function allergenSummary(
   allergens: readonly Allergen[],
   labels: Record<Allergen, string>,

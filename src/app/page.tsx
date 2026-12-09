@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
     siteUrl: getSiteUrl(),
     appEnv: process.env.APP_ENV,
     usingMockCatalogue: !isLiveCatalogueConfigured(),
-    title: `${copy.headline} · Nothing to Eat Club`,
+    title: `${copy.headline} · Not Cooking Club`,
     description: copy.intro,
   });
 }

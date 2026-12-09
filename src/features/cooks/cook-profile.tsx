@@ -6,6 +6,7 @@ import type { CookPublic, Dish } from "@/domain";
 import { text } from "@/domain";
 import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
+import { MENU_META, menuCards } from "@/data/mock/holiday-menu";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { fill } from "@/features/catalogue/facts";
 import { FoodMedia } from "@/features/catalogue/food-media";
@@ -19,7 +20,7 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
   const { addDish } = useCart();
   const copy = cookMessages[locale];
   const dishCopy = catalogueMessages[locale];
-  const menu = dishes.filter((dish) => dish.cookId === cook.id);
+  const menu = menuCards(dishes.filter((dish) => dish.cookId === cook.id && dish.imagePath));
   const [notice, setNotice] = useState<string | null>(null);
   const tracked = useRef<string | null>(null);
 
@@ -74,16 +75,45 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
           <p className="rounded-xl border bg-card p-4 text-sm text-card-foreground">{copy.menuEmpty}</p>
         ) : (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {menu.map((dish) => (
-              <li key={dish.id} className="min-w-0">
+            {menu.map(({ dish, sizes }) => {
+              const meta = MENU_META[dish.id];
+              const several = sizes.length > 1;
+              const name = text(dish.name, locale);
+              return (
+              <li key={meta?.group ?? dish.id} className="min-w-0">
                 <DishCard
                   dish={dish}
                   locale={locale}
                   href={`/dishes/${dish.id}`}
                   addLabel={dishCopy.add}
                   unavailableLabel={dishCopy.unavailable}
+                  photoFit={meta?.photoFit}
+                  photoPosition={meta?.photoPosition}
+                  priceLabel={meta && !meta.priced ? (locale === "pt" ? "Preço em breve" : "Price coming soon") : undefined}
+                  sizeLabel={several ? null : meta?.sizeLabel}
+                  sizeOptions={
+                    several
+                      ? sizes.map((size) => {
+                          const label = MENU_META[size.id]?.sizeLabel ?? "";
+                          return {
+                            id: size.id,
+                            label,
+                            priceCents: size.priceCents,
+                            available: size.available,
+                            addLabel: `${dishCopy.add}, ${name}, ${label}`,
+                            onAdd: () => {
+                              const result = offerDish(size, addDish);
+                              if (result?.status === "added") setNotice(dishCopy.added);
+                              if (result?.status === "cart_full") {
+                                setNotice(fill(dishCopy.cartFull, { max: result.maxLines }));
+                              }
+                            },
+                          };
+                        })
+                      : undefined
+                  }
                   onAdd={
-                    dish.available
+                    !several && dish.available
                       ? () => {
                           const result = offerDish(dish, addDish);
                           if (result?.status === "added") setNotice(dishCopy.added);
@@ -95,7 +125,8 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
                   }
                 />
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>

@@ -1,0 +1,28 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --network
+      - cloudbuild
+      - --build-arg
+      - CLOUD_RUN=1
+      - --build-arg
+      - APP_ENV=production
+      - --build-arg
+      - NEXT_PUBLIC_SITE_URL=https://notcookingclub.com
+      - --build-arg
+      - NEXT_PUBLIC_SUPABASE_URL=$_NEXT_PUBLIC_SUPABASE_URL
+      - --build-arg
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=$_NEXT_PUBLIC_SUPABASE_ANON_KEY
+      - --build-arg
+      - NEXT_PUBLIC_POSTHOG_KEY=$_NEXT_PUBLIC_POSTHOG_KEY
+      - --build-arg
+      - NEXT_PUBLIC_POSTHOG_HOST=$_NEXT_PUBLIC_POSTHOG_HOST
+      - -t
+      - europe-west1-docker.pkg.dev/not-cooking-club/cloud-run-source-deploy/not-cooking-club:latest
+      - .
+images:
+  - europe-west1-docker.pkg.dev/not-cooking-club/cloud-run-source-deploy/not-cooking-club:latest
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s

@@ -162,6 +162,7 @@ export function CheckoutForm() {
       setErrorCode("offline");
       return;
     }
+    const popup = window.open("about:blank", "_blank");
     submitLock.current = true;
     setSubmitting(true);
     setErrorCode(null);
@@ -183,19 +184,29 @@ export function CheckoutForm() {
       });
       const payload: unknown = await response.json().catch(() => null);
       if (response.status === 401) {
+        popup?.close();
         setErrorCode("unauthenticated");
         return;
       }
       if (isFoodRequestResponse(payload) && response.status === 201) {
         const link = parseWhatsAppHandoff(payload.whatsappUrl);
         if (!link) {
+          popup?.close();
           setErrorCode("invalidLink");
           return;
         }
         const userId = state.user?.id;
         if (!userId) {
+          popup?.close();
           setErrorCode("unauthenticated");
           return;
+        }
+        if (popup && !popup.closed) {
+          popup.location.replace(link.url);
+          captureCheckoutEvent({
+            name: "whatsapp_handoff_opened",
+            properties: { requestId: payload.requestId, cookId: payload.cookId },
+          });
         }
         const nextHandoff: StoredHandoff = {
           requestId: payload.requestId,
@@ -211,6 +222,7 @@ export function CheckoutForm() {
         clear();
         return;
       }
+      popup?.close();
       const failure = parseCheckoutFailure(payload);
       if (!failure) {
         setErrorCode(response.status >= 500 ? "persistence_unavailable" : "validation");
@@ -220,6 +232,7 @@ export function CheckoutForm() {
       setUnavailableIds(failure.code === "unavailable" ? failure.dishIds : []);
       setPriceChanges(failure.code === "price_changed" ? failure.priceChanges : []);
     } catch {
+      popup?.close();
       setErrorCode(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "network");
     } finally {
       submitLock.current = false;

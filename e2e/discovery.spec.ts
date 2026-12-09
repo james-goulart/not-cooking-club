@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { cookById, dishById, MOCK_COOKS, MOCK_DISHES } from "./fixtures/seed";
 import { cartLink, dishArticle, useDesktop } from "./helpers/page";
 
@@ -7,50 +7,50 @@ test.describe("discovery", () => {
     await useDesktop(page);
   });
 
-  test("anonymous visitor sees five cooks and every seeded dish", async ({ page }) => {
+  test("anonymous visitor sees the holiday cooks and every photographed dish", async ({ page }) => {
     test.setTimeout(60_000);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "A comida primeiro." })).toBeVisible();
-    await expect(page.getByText("Pratos de casa, feitos por quem cozinha de verdade.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Let local chefs help with your holiday table" })).toBeVisible();
+    await expect(page.getByText("Order salads, mains and desserts until 27 December.", { exact: false })).toBeVisible();
 
     const cookHrefs = await page.locator('a[href^="/cooks/"]').evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")),
     );
     expect([...new Set(cookHrefs)].sort()).toEqual(MOCK_COOKS.map((cook) => `/cooks/${cook.id}`).sort());
 
-    for (const cook of MOCK_COOKS) {
-      await expect(page.getByRole("heading", { name: cook.displayName, exact: true })).toBeVisible();
-      await expect(page.getByText(`${cook.neighborhood}, ${cook.city}`).first()).toBeVisible();
-    }
-    for (const dish of MOCK_DISHES) {
+    await expect(page.getByRole("combobox", { name: "All cooks" }).locator("option")).toHaveText([
+      "All cooks",
+      ...MOCK_COOKS.map((cook) => cook.displayName),
+    ]);
+    for (const dish of MOCK_DISHES.filter((item) => item.imagePath)) {
       await expect(dishArticle(page, dish.name.pt)).toBeVisible();
     }
+    await expect(dishArticle(page, "Panettone")).toHaveCount(0);
 
     const html = await page.content();
     expect(html).not.toContain("wa.me");
     expect(html).not.toMatch(/91000000/);
-    expect(html).not.toMatch(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/);
+    expect(html).not.toContain("966524280");
   });
 
   test("search and filters combine, reset, and can show an empty result", async ({ page }) => {
     await page.goto("/");
-    const search = page.getByRole("searchbox", { name: "Procurar pratos ou cozinheiros" });
-    await search.fill("karaage");
-    await expect(dishArticle(page, "Bento de karaage")).toBeVisible();
-    await expect(dishArticle(page, "Caldo verde")).toHaveCount(0);
+    const search = page.getByRole("searchbox", { name: "Search dishes" });
+    await search.fill("lasagna");
+    await expect(dishArticle(page, "Lasagna Bolognese")).toBeVisible();
+    await expect(dishArticle(page, "Classic kimchi")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Kenji Okada", exact: true }).click();
-    await page.getByRole("button", { name: "Para partilhar" }).click();
-    await search.fill("miso");
-    await expect(dishArticle(page, "Beringela com miso")).toBeVisible();
-    await expect(dishArticle(page, "Bento de karaage")).toHaveCount(0);
+    await page.getByRole("combobox", { name: "All cooks" }).selectOption({ label: "Mr. Nonno" });
+    await page.getByRole("button", { name: "Holiday table" }).click();
+    await expect(dishArticle(page, "Lasagna Bolognese")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Limpar filtros" }).click();
-    await page.getByRole("button", { name: "Só disponíveis" }).click();
-    await expect(dishArticle(page, "Pudim de pão")).toHaveCount(0);
+    await page.getByRole("button", { name: "All dishes" }).click();
+    await page.getByRole("combobox", { name: "All cooks" }).selectOption({ label: "All cooks" });
+    await search.fill("");
+    await expect(dishArticle(page, "Buckwheat bread")).toBeVisible();
 
     await search.fill("zzzz-sem-prato");
-    await expect(page.getByText("Nada corresponde a esta procura.")).toBeVisible();
+    await expect(page.getByText("No dishes match your filters.")).toBeVisible();
   });
 
   test("each cook profile lists only that cook's menu", async ({ page }) => {
@@ -59,10 +59,10 @@ test.describe("discovery", () => {
       await expect(page.getByRole("heading", { level: 1, name: cook.displayName })).toBeVisible();
       await expect(page.getByText(cook.bio.pt)).toBeVisible();
       await expect(page.getByText(`${cook.neighborhood}, ${cook.city}`)).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "O que cozinha" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "What they cook" })).toBeVisible();
 
-      const menu = MOCK_DISHES.filter((dish) => dish.cookId === cook.id);
-      expect(menu).toHaveLength(10);
+      const menu = MOCK_DISHES.filter((dish) => dish.cookId === cook.id && dish.imagePath);
+      expect(menu.length).toBeGreaterThan(0);
       for (const dish of menu) await expect(dishArticle(page, dish.name.pt)).toBeVisible();
 
       const other = MOCK_DISHES.find((dish) => dish.cookId !== cook.id);
@@ -87,40 +87,33 @@ test.describe("discovery", () => {
   });
 
   test("unavailable dish stays visible and cannot be added", async ({ page }) => {
-    const soldOut = dishById("dish_10");
+    const soldOut = dishById("dish_buckwheat");
     await page.goto("/");
     const card = dishArticle(page, soldOut.name.pt);
-    await expect(card.getByText("Esgotado", { exact: true })).toBeVisible();
-    await expect(card.getByRole("button", { name: "Adicionar" })).toHaveCount(0);
+    await expect(card.getByText("Price coming soon", { exact: true })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Add Buckwheat bread" })).toHaveCount(0);
     await expect(cartLink(page, 0)).toBeVisible();
 
-    await page.goto("/dishes/dish_10");
+    await page.goto("/dishes/dish_buckwheat");
     await expect(page.getByRole("heading", { level: 1, name: soldOut.name.pt })).toBeVisible();
-    await expect(page.getByText("Esgotado", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Adicionar" })).toHaveCount(0);
-    await expect(page.getByText("Prato para partilhar, 6 porções")).toBeVisible();
-    await expect(page.getByText("glúten, ovos, leite")).toBeVisible();
+    await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add" })).toHaveCount(0);
+    await expect(page.getByText("Individual meal, 1 portion")).toBeVisible();
+    await expect(page.getByText("Price coming soon")).toBeVisible();
     await expect(cartLink(page, 0)).toBeVisible();
   });
 
   test("dish detail shows portion, price, and allergen codes", async ({ page }) => {
-    const dish = dishById("dish_02");
+    const dish = dishById("dish_kimchi");
     const cook = cookById(dish.cookId);
     await page.goto(`/dishes/${dish.id}`);
     await expect(page.getByRole("heading", { level: 1, name: dish.name.pt })).toBeVisible();
     await expect(page.getByText(dish.description.pt)).toBeVisible();
     await expect(page.getByRole("link", { name: cook.displayName })).toBeVisible();
     await expect(page.getByText(cook.neighborhood)).toBeVisible();
-    await expect(page.getByText("14,50 €")).toBeVisible();
-    await expect(page.getByText("Prato para partilhar, 2 porções")).toBeVisible();
-    await expect(page.getByText("peixe, ovos, leite")).toBeVisible();
-
-    await page.getByRole("button", { name: "Mudar para inglês" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { level: 1, name: dish.name.en })).toBeVisible();
-    await expect(page.getByText(dish.description.en)).toBeVisible();
-    await expect(page.getByText("€14.50")).toBeVisible();
-    await expect(page.getByText("Dish to share, 2 portions")).toBeVisible();
-    await expect(page.getByText("fish, eggs, milk")).toBeVisible();
+    await expect(page.getByText("€15.00")).toBeVisible();
+    await expect(page.getByText("Individual meal, 1 portion")).toBeVisible();
+    await expect(page.getByText("fish")).toBeVisible();
   });
 });

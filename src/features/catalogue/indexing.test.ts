@@ -5,7 +5,7 @@ import { canonicalUrl, cookMetadata, dishMetadata, shouldIndexCataloguePage } fr
 
 const cook = MOCK_COOKS[0];
 const available = MOCK_DISHES[0];
-const unavailable = MOCK_DISHES.find((dish) => dish.id === "dish_10");
+const unavailable = MOCK_DISHES.find((dish) => dish.id === "dish_buckwheat");
 
 describe("catalogue indexing", () => {
   it("keeps fictional, staging, and unavailable dishes out of the index", () => {
@@ -26,12 +26,12 @@ describe("catalogue indexing", () => {
       appEnv: "production",
       usingMockCatalogue: true,
     });
-    expect(metadata.title).toBe("Caldo verde · Marta Alves");
+    expect(metadata.title).toBe(`${available.name.pt} · ${cook.displayName}`);
     expect(metadata.description).toBe(available.description.pt);
-    expect(metadata.alternates).toEqual({ canonical: "http://localhost:3000/dishes/dish_01" });
+    expect(metadata.alternates).toEqual({ canonical: `http://localhost:3000/dishes/${available.id}` });
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(JSON.stringify(metadata)).not.toContain("+351");
-    expect(canonicalUrl("https://club.example/", "/cooks/cook_marta")).toBe("https://club.example/cooks/cook_marta");
+    expect(canonicalUrl("https://club.example/", `/cooks/${cook.id}`)).toBe(`https://club.example/cooks/${cook.id}`);
 
     const hidden = dishMetadata({
       dish: unavailable,
@@ -50,9 +50,9 @@ describe("catalogue indexing", () => {
       appEnv: "production",
       usingMockCatalogue: false,
     });
-    expect(metadata.title).toBe("Marta Alves · Campo de Ourique");
+    expect(metadata.title).toBe(`${cook.displayName} · ${cook.neighborhood}`);
     expect(metadata.description).toBe(cook.bio.pt);
-    expect(metadata.alternates).toEqual({ canonical: "https://club.example/cooks/cook_marta" });
+    expect(metadata.alternates).toEqual({ canonical: `https://club.example/cooks/${cook.id}` });
     expect(metadata.robots).toEqual({ index: true, follow: true });
   });
 });

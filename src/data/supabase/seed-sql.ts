@@ -2,11 +2,10 @@ import { MOCK_COOKS } from "@/data/mock/cooks";
 import { MOCK_DISHES } from "@/data/mock/dishes";
 
 export const FIXTURE_WHATSAPP: Record<string, string> = {
-  cook_marta: "+351910000001",
-  cook_kenji: "+351910000002",
-  cook_aisha: "+351910000003",
-  cook_rui: "+351910000004",
-  cook_ines: "+351910000005",
+  vita: "+351910000001",
+  keer: "+351910000002",
+  cook_nonno: "+351966524280",
+  anna: "+351910000004",
 };
 
 function quote(value: string): string {
@@ -19,16 +18,20 @@ function textArray(values: readonly string[]): string {
   return `array[${values.map((value) => quote(value)).join(", ")}]::text[]`;
 }
 
+function sqlText(value: string | null): string {
+  return value ? quote(value) : "null";
+}
+
 export function buildSeedSql(): string {
   const cooks = [...MOCK_COOKS].sort((left, right) => left.id.localeCompare(right.id));
   const dishes = [...MOCK_DISHES].sort((left, right) => left.id.localeCompare(right.id));
   const cookRows = cooks.map((cook) => {
     const phone = FIXTURE_WHATSAPP[cook.id];
     if (!phone) throw new Error(`Missing fixture phone for ${cook.id}.`);
-    return `  (${quote(cook.id)}, ${quote(cook.slug)}, ${quote(cook.displayName)}, ${quote(cook.bio.pt)}, ${quote(cook.bio.en)}, ${quote(cook.neighborhood)}, ${quote(cook.city)}, null, ${quote(phone)}, ${cook.active ? "true" : "false"})`;
+    return `  (${quote(cook.id)}, ${quote(cook.slug)}, ${quote(cook.displayName)}, ${quote(cook.bio.pt)}, ${quote(cook.bio.en)}, ${quote(cook.neighborhood)}, ${quote(cook.city)}, ${sqlText(cook.imagePath)}, ${quote(phone)}, ${cook.active ? "true" : "false"})`;
   });
   const dishRows = dishes.map((dish) => {
-    return `  (${quote(dish.id)}, ${quote(dish.slug)}, ${quote(dish.cookId)}, ${quote(dish.name.pt)}, ${quote(dish.name.en)}, ${quote(dish.description.pt)}, ${quote(dish.description.en)}, ${dish.priceCents}, 'EUR', ${dish.servings}, ${textArray(dish.allergens)}, ${dish.available ? "true" : "false"}, null)`;
+    return `  (${quote(dish.id)}, ${quote(dish.slug)}, ${quote(dish.cookId)}, ${quote(dish.name.pt)}, ${quote(dish.name.en)}, ${quote(dish.description.pt)}, ${quote(dish.description.en)}, ${dish.priceCents}, 'EUR', ${dish.servings}, ${textArray(dish.allergens)}, ${dish.available ? "true" : "false"}, ${sqlText(dish.imagePath)})`;
   });
 
   return `-- LOCAL FIXTURE SEED. Fictional cooks and phone numbers.

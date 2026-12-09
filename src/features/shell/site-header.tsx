@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, ShoppingBag } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useCart } from "@/features/cart";
 import { useLocale } from "@/features/i18n";
@@ -15,22 +15,16 @@ const linkClass =
   "min-h-tap items-center px-2 text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export function SiteHeader() {
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   const { cart } = useCart();
   const copy = shellMessages[locale];
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const nextLocale = locale === "pt" ? "en" : "pt";
-
   useEffect(() => {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = "en";
   }, [locale]);
   const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   const cartLabel = copy.cartWithCount.replace("{count}", String(count));
-
-  function switchLocale() {
-    setLocale(nextLocale);
-  }
 
   return (
     <header className="border-b border-border bg-background">
@@ -41,21 +35,23 @@ export function SiteHeader() {
         {copy.skip}
       </a>
       <div className="mx-auto flex w-full max-w-[var(--page-max)] items-center gap-2 px-4 py-3">
-        <Link href="/" className="max-w-[9.5rem] text-xs leading-tight font-medium tracking-[0.16em] uppercase sm:max-w-none">
-          {copy.productName}
+        <Link href="/" aria-label={copy.productName} className="shrink-0">
+          <img src="/ncc-wordmark.webp" alt="" width={154} height={96} className="h-10 w-auto mix-blend-multiply md:h-12" />
         </Link>
         <nav aria-label={copy.primaryNav} className="ml-6 hidden items-center gap-2 md:flex">
           <NavLinks copy={copy} pathname={pathname} countLabel={cartLabel} count={count} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <button type="button" className={`hidden min-w-tap justify-center md:inline-flex ${linkClass}`} onClick={switchLocale} aria-label={copy.languageSwitch}>
-            {nextLocale.toUpperCase()}
-          </button>
           <div className="hidden md:flex">
             <AccountControls copy={copy} />
           </div>
-          <Link href="/cart" className={`inline-flex min-w-tap justify-center md:hidden ${linkClass}`} aria-label={cartLabel} aria-current={pathname === "/cart" ? "page" : undefined}>
-            <span className="tabular-nums">{count}</span>
+          <Link href="/cart" className={`relative inline-flex min-w-tap justify-center ${linkClass}`} aria-label={cartLabel} aria-current={pathname === "/cart" ? "page" : undefined}>
+            <ShoppingBag aria-hidden="true" className="size-5" />
+            {count > 0 ? (
+              <span className="absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-medium text-primary-foreground tabular-nums">
+                {count}
+              </span>
+            ) : null}
           </Link>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger
@@ -77,9 +73,6 @@ export function SiteHeader() {
                   onNavigate={() => setMenuOpen(false)}
                   stacked
                 />
-                <button type="button" className={`inline-flex min-w-tap ${linkClass} justify-start`} onClick={switchLocale} aria-label={copy.languageSwitch}>
-                  {copy.language}: {nextLocale.toUpperCase()}
-                </button>
               </nav>
               <div className="px-4 pt-4">
                 <AccountControls copy={copy} />
@@ -109,24 +102,20 @@ function NavLinks({
 }) {
   return (
     <>
-      <Link
-        href="/"
-        className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass}`}
-        aria-current={pathname === "/" ? "page" : undefined}
-        onClick={onNavigate}
-      >
+      <Link href="/" className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass} font-medium`} aria-current={pathname === "/" ? "page" : undefined} onClick={onNavigate}>
         {copy.food}
       </Link>
-      <Link
-        href="/cart"
-        className={stacked ? `inline-flex ${linkClass} justify-start gap-2` : `inline-flex ${linkClass} gap-2`}
-        aria-label={countLabel}
-        aria-current={pathname === "/cart" ? "page" : undefined}
-        onClick={onNavigate}
-      >
-        {copy.cart}
-        <span className="tabular-nums">{count}</span>
+      <Link href="/cooks" className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass} font-medium`} aria-current={pathname.startsWith("/cooks") ? "page" : undefined} onClick={onNavigate}>
+        {copy.cooks}
       </Link>
+      <Link href="/how-it-works" className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass} font-medium`} aria-current={pathname === "/how-it-works" ? "page" : undefined} onClick={onNavigate}>
+        {copy.how}
+      </Link>
+      {stacked ? (
+        <Link href="/cart" className={`inline-flex ${linkClass} justify-start`} aria-label={countLabel} onClick={onNavigate}>
+          {copy.cart}
+        </Link>
+      ) : null}
     </>
   );
 }

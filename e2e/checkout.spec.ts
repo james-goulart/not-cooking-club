@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { type Page, type Route } from "@playwright/test";
+import { expect, test } from "./test";
 import type { Cart } from "../src/domain/cart";
 import { DEV_AUTH_USER, SEED_WHATSAPP_E164, dishById, stubHeaders } from "./fixtures/seed";
 import { cartLink, decodedLinkText, installCart, useDesktop } from "./helpers/page";
@@ -6,7 +7,7 @@ import { cartLink, decodedLinkText, installCart, useDesktop } from "./helpers/pa
 test.use({ extraHTTPHeaders: stubHeaders });
 
 function soupCart(quantity = 2): Cart {
-  const dish = dishById("dish_01");
+  const dish = dishById("dish_lasagna_bolognese");
   return {
     cookId: dish.cookId,
     lines: [
@@ -46,58 +47,59 @@ test.describe("checkout handoff", () => {
     });
   });
 
-  test("prepares a portuguese request without opening WhatsApp before the customer asks", async ({ page }) => {
+  test("prepares a portuguese request and opens WhatsApp with that message", async ({ page }) => {
     const hits = await blockWhatsApp(page);
     await installCart(page, soupCart());
     await page.goto("/checkout");
-    await expect(page.getByRole("heading", { name: "Preparar pedido" })).toBeVisible();
-    await expect(page.getByText("Um pedido preparado não está confirmado, enviado nem pago. O cozinheiro confirma contigo no WhatsApp.")).toBeVisible();
-    await expect(page.getByText("15,00 €").first()).toBeVisible();
-    await page.getByLabel("Nota para o cozinheiro").fill("Sem cebola");
+    await expect(page.getByRole("heading", { name: "Prepare request" })).toBeVisible();
+    await expect(page.getByText("A prepared request is not confirmed, sent, or paid. The cook confirms it with you on WhatsApp.")).toBeVisible();
+    await expect(page.getByText("€36.00").first()).toBeVisible();
+    await page.getByLabel("Note for the cook (optional)").fill("Sem cebola");
 
     const response = page.waitForResponse(
       (item) => item.url().includes("/api/requests") && item.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
+    const popupPromise = page.waitForEvent("popup");
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
     const posted = await response;
     expect(posted.status()).toBe(201);
-    expect(hits).toEqual([]);
+    const popup = await popupPromise;
+    await expect.poll(() => hits.some((hit) => hit.includes("wa.me/351966524280"))).toBe(true);
+    const opened = new URL(hits.find((hit) => hit.includes("wa.me/351966524280")) ?? "");
+    const openedText = opened.searchParams.get("text") ?? "";
+    expect(openedText).toContain("Hello Mr. Nonno, I'm E2E Customer.");
+    expect(openedText).toContain("2× Lasagna Bolognese");
+    expect(openedText).toContain("Note: Sem cebola");
+    expect(openedText).toContain("This request is not confirmed yet.");
+    await popup.close().catch(() => undefined);
 
     await expect(cartLink(page, 0)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /confirmad/i })).toHaveCount(0);
 
-    const { url, text } = await decodedLinkText(page, "Abrir WhatsApp");
+    const { url, text } = await decodedLinkText(page, "Open WhatsApp");
     expect(url.origin).toBe("https://wa.me");
-    expect(url.pathname).toBe(`/${SEED_WHATSAPP_E164.cook_marta.replace(/\D/g, "")}`);
-    expect(text).toContain("Olá Marta Alves, sou E2E Customer.");
-    expect(text).toContain("2× Caldo verde");
-    expect(text).toContain("15,00");
+    expect(url.pathname).toBe(`/${SEED_WHATSAPP_E164.cook_nonno.replace(/\D/g, "")}`);
+    expect(text).toContain("Hello Mr. Nonno, I'm E2E Customer.");
+    expect(text).toContain("2× Lasagna Bolognese");
+    expect(text).toContain("36.00");
     expect(text).toContain("€");
-    expect(text).toContain("Nota: Sem cebola");
-    expect(text).toMatch(/Referência req_/);
-    expect(text).toContain("Este pedido ainda não está confirmado.");
+    expect(text).toContain("Note: Sem cebola");
+    expect(text).toMatch(/Reference req_/);
+    expect(text).toContain("This request is not confirmed yet.");
     expect(text).not.toContain(DEV_AUTH_USER.email);
-
-    const popupPromise = page.waitForEvent("popup", { timeout: 3000 }).catch(() => null);
-    await page.getByRole("link", { name: "Abrir WhatsApp" }).click();
-    const popup = await popupPromise;
-    await popup?.close().catch(() => undefined);
-    expect(hits.some((hit) => hit.includes("wa.me/351910000001"))).toBeTruthy();
     await expect(page).toHaveURL(/\/checkout$/);
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
   });
 
   test("an english session encodes an english message", async ({ page }) => {
     await blockWhatsApp(page);
     await installCart(page, soupCart(1));
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Mudar para inglês" }).click();
     await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
     await expect(page.getByRole("link", { name: "Open WhatsApp" })).toBeVisible();
     const { text } = await decodedLinkText(page, "Open WhatsApp");
-    expect(text).toContain("Hello Marta Alves, I'm E2E Customer.");
-    expect(text).toContain("1× Kale soup");
+    expect(text).toContain("Hello Mr. Nonno, I'm E2E Customer.");
+    expect(text).toContain("1× Lasagna Bolognese");
     expect(text).toContain("This request is not confirmed yet.");
   });
 
@@ -120,13 +122,13 @@ test.describe("checkout handoff", () => {
     });
 
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
-    await expect(page.getByText("Não foi possível guardar o pedido.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
+    await expect(page.getByText("The request could not be saved. Your cart is unchanged.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toHaveCount(0);
     await expect(cartLink(page, 1)).toBeVisible();
 
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toBeVisible();
     expect(attempts).toBe(2);
     await expect(cartLink(page, 0)).toBeVisible();
   });
@@ -143,15 +145,15 @@ test.describe("checkout handoff", () => {
           error: {
             code: "price_changed",
             message: "Some prices changed.",
-            priceChanges: [{ dishId: "dish_01", expectedUnitPriceCents: 750, currentUnitPriceCents: 800 }],
+            priceChanges: [{ dishId: "dish_lasagna_bolognese", expectedUnitPriceCents: 1800, currentUnitPriceCents: 1900 }],
           },
         }),
       });
     });
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
-    await expect(page.getByText("O preço mudou. Revê os valores antes de continuar.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
+    await expect(page.getByText("A price changed. Review the amounts before continuing.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toHaveCount(0);
     await expect(cartLink(page, 1)).toBeVisible();
     expect(hits).toEqual([]);
   });
@@ -171,21 +173,21 @@ test.describe("checkout handoff", () => {
     });
 
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
     const busy = page.getByRole("button", { name: "A preparar…" });
     await expect(busy).toBeDisabled();
     await busy.click({ timeout: 500 }).catch(() => undefined);
     expect(calls).toBe(1);
     release?.();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toBeVisible();
     expect(calls).toBe(1);
   });
 
   test("the prepared message can be copied if WhatsApp does not open", async ({ page }) => {
     await installCart(page, soupCart(1));
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Copiar mensagem" })).toBeVisible();
   });
 
@@ -197,11 +199,11 @@ test.describe("checkout handoff", () => {
       if (request.method() === "POST" && request.url().includes("/api/requests")) posts += 1;
     });
     await page.goto("/checkout");
-    await page.getByRole("button", { name: "Preparar pedido para WhatsApp" }).click();
-    await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toBeVisible();
+    await page.getByRole("button", { name: "Prepare WhatsApp request" }).click();
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toBeVisible();
     expect(posts).toBe(1);
-    await page.getByRole("link", { name: "Abrir WhatsApp" }).click();
-    await page.getByRole("link", { name: "Abrir WhatsApp" }).click();
+    await page.getByRole("link", { name: "Open WhatsApp" }).click();
+    await page.getByRole("link", { name: "Open WhatsApp" }).click();
     expect(posts).toBe(1);
   });
 });

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./test";
 import { cartLink, dishArticle, expectNoHorizontalOverflow, expectTapTarget, attachSeriousErrors, useDesktop } from "./helpers/page";
 
 const viewports = [
@@ -21,8 +22,8 @@ test.describe("privacy and accessibility", () => {
   test("non-essential analytics does not run without a configured key", async ({ page }) => {
     const hosts = await expectNoAnalytics(page);
     await page.goto("/");
-    await page.goto("/dishes/dish_02");
-    await page.goto("/cooks/cook_marta");
+    await page.goto("/dishes/dish_lasagna_bolognese");
+    await page.goto("/cooks/cook_nonno");
     await page.goto("/cart");
     await page.goto("/checkout");
     expect(hosts).toEqual([]);
@@ -40,10 +41,10 @@ test.describe("privacy and accessibility", () => {
     await page.goto("/");
     for (let step = 0; step < 40; step += 1) {
       await page.keyboard.press("Tab");
-      const label = await page.evaluate(() => document.activeElement?.textContent ?? "");
-      if (label.includes("Adicionar")) break;
+      const label = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
+      if (label.startsWith("Add ")) break;
     }
-    await expect(page.locator(":focus")).toHaveText("Adicionar");
+    await expect(page.locator(":focus")).toHaveAttribute("aria-label", /^Add /);
     await page.keyboard.press("Enter");
     await expect(cartLink(page, 1)).toBeVisible();
 
@@ -58,7 +59,7 @@ test.describe("privacy and accessibility", () => {
     test(`${viewport.name} catalogue, cook, cart, and checkout do not overflow`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       const errors = attachSeriousErrors(page);
-      for (const path of ["/", "/cooks/cook_marta", "/dishes/dish_06", "/cart", "/checkout"]) {
+      for (const path of ["/", "/cooks/cook_nonno", "/dishes/dish_lasagna_bolognese", "/cart", "/checkout"]) {
         await page.goto(path);
         await expectNoHorizontalOverflow(page);
       }
@@ -66,15 +67,14 @@ test.describe("privacy and accessibility", () => {
 
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto("/");
-      await expectTapTarget(dishArticle(page, "Caldo verde").getByRole("button", { name: "Adicionar" }));
-      await expectTapTarget(page.getByRole("link", { name: "Carrinho, 0" }));
+      await expectTapTarget(dishArticle(page, "Lasagna Bolognese").getByRole("button", { name: "Add Lasagna Bolognese" }));
+      await expectTapTarget(page.getByRole("link", { name: "Cart, 0" }));
     });
   }
 
-  test("the language switch meets the 44px tap target", async ({ page }) => {
+  test("the menu button meets the 44px tap target", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Menu" }).click();
-    await expectTapTarget(page.getByRole("button", { name: "Mudar para inglês" }));
+    await expectTapTarget(page.getByRole("button", { name: "Menu" }));
   });
 });

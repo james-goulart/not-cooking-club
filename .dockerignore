@@ -1,0 +1,17 @@
+node_modules
+.next
+.open-next
+.wrangler
+.git
+.github
+coverage
+test-results
+playwright-report
+blob-report
+.env*
+!.env.example
+*.md
+supabase/.temp
+agent-transcripts
+public/catalogue
+public/ncc-wordmark.png

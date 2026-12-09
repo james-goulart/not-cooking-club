@@ -1,14 +1,13 @@
-import { DEFAULT_LOCALE, isLocale, LOCALE_STORAGE_KEY, type Locale } from "@/domain";
+import { LOCALE_STORAGE_KEY, type Locale } from "@/domain";
 
 const CHANGE_EVENT = "ntec-locale-change";
 
-let snapshot: Locale = DEFAULT_LOCALE;
+let snapshot: Locale = "en";
 let hydrated = false;
 
 function ensureClientSnapshot(): Locale {
   if (!hydrated) {
-    const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    snapshot = stored && isLocale(stored) ? stored : DEFAULT_LOCALE;
+    snapshot = "en";
     hydrated = true;
   }
   return snapshot;
@@ -24,7 +23,7 @@ export function getLocaleSnapshot(): Locale {
 }
 
 export function getServerLocaleSnapshot(): Locale {
-  return DEFAULT_LOCALE;
+  return "en";
 }
 
 export function commitLocale(next: Locale): void {

@@ -13,7 +13,7 @@ export function dishArticle(page: Page, name: string) {
 }
 
 export function cartLink(page: Page, count: number) {
-  return page.getByRole("link", { name: `Carrinho, ${count}` });
+  return page.getByRole("link", { name: `Cart, ${count}` });
 }
 
 export async function installStoredValue(page: Page, key: string, raw: string) {
