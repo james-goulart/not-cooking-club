@@ -17,4 +17,4 @@ npm run preview
 
 `npm run dev` uses the Next.js dev server. `npm run preview` serves the production build with Wrangler. Copy `.env.example` to `.env.local` for Next, and `.dev.vars.example` to `.dev.vars` for the Worker preview. The mock catalogue runs with neither.
 
-Staging and production deploys are `workflow_dispatch` in `.github/workflows/worker.yml`. They need `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the Supabase and PostHog values for that GitHub environment. Do not deploy production until the `production` environment requires a reviewer.
+A push to `main` deploys Cloud Run via `.github/workflows/cloud-run.yml`. Cloudflare Worker staging and production stay on `workflow_dispatch` in `.github/workflows/worker.yml`. The Worker dispatch needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the Supabase and PostHog values for that GitHub environment.

@@ -1,3 +1,13 @@
+substitutions:
+  _REGION: europe-west1
+  _SERVICE: not-cooking-club
+  _IMAGE: europe-west1-docker.pkg.dev/not-cooking-club/cloud-run-source-deploy/not-cooking-club
+  _NEXT_PUBLIC_SITE_URL: https://notcookingclub.com
+  _NEXT_PUBLIC_SUPABASE_URL: ""
+  _NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+  _NEXT_PUBLIC_POSTHOG_KEY: ""
+  _NEXT_PUBLIC_POSTHOG_HOST: https://eu.i.posthog.com
+
 steps:
   - name: gcr.io/cloud-builders/docker
     args:
@@ -9,20 +19,35 @@ steps:
       - --build-arg
       - APP_ENV=production
       - --build-arg
-      - NEXT_PUBLIC_SITE_URL=https://notcookingclub.com
+      - NEXT_PUBLIC_SITE_URL=${_NEXT_PUBLIC_SITE_URL}
       - --build-arg
-      - NEXT_PUBLIC_SUPABASE_URL=$_NEXT_PUBLIC_SUPABASE_URL
+      - NEXT_PUBLIC_SUPABASE_URL=${_NEXT_PUBLIC_SUPABASE_URL}
       - --build-arg
-      - NEXT_PUBLIC_SUPABASE_ANON_KEY=$_NEXT_PUBLIC_SUPABASE_ANON_KEY
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${_NEXT_PUBLIC_SUPABASE_ANON_KEY}
       - --build-arg
-      - NEXT_PUBLIC_POSTHOG_KEY=$_NEXT_PUBLIC_POSTHOG_KEY
+      - NEXT_PUBLIC_POSTHOG_KEY=${_NEXT_PUBLIC_POSTHOG_KEY}
       - --build-arg
-      - NEXT_PUBLIC_POSTHOG_HOST=$_NEXT_PUBLIC_POSTHOG_HOST
+      - NEXT_PUBLIC_POSTHOG_HOST=${_NEXT_PUBLIC_POSTHOG_HOST}
       - -t
-      - europe-west1-docker.pkg.dev/not-cooking-club/cloud-run-source-deploy/not-cooking-club:latest
+      - ${_IMAGE}:$SHORT_SHA
+      - -t
+      - ${_IMAGE}:latest
       - .
-images:
-  - europe-west1-docker.pkg.dev/not-cooking-club/cloud-run-source-deploy/not-cooking-club:latest
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_IMAGE}
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_IMAGE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --quiet
+
 options:
   logging: CLOUD_LOGGING_ONLY
 timeout: 1200s
