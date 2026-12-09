@@ -50,3 +50,19 @@ Use the Supabase dashboard as an operator (the dashboard uses a privileged role)
 The server accepts 1–30 lines, quantities 1–20, and a note up to 500 characters. `create_food_request` rejects an account that already stored 10 requests in the past hour. Retries of the same idempotency key do not count again.
 
 The browser sends `Idempotency-Key`. The server derives the public reference from that key and the authenticated user id. The same key and the same payload return the original request. The same key with a different payload is rejected. A price or availability change returns `price_changed` or `unavailable` and does not insert a second snapshot.
+
+## Google sign-in branding
+
+Google's account picker and consent page do not read the app's `productName`. They show the **OAuth consent screen** in the Google Cloud project that owns the Web client id pasted into Supabase Auth → Providers → Google.
+
+Set that screen so customers see **Not Cooking Club**, not the Supabase or GCP project id:
+
+1. Open [Google Cloud Console → APIs & Services → OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent) for the project that created the OAuth client.
+2. Branding / App information: App name `Not Cooking Club`. User support email: a real inbox you monitor.
+3. App logo is optional. A square PNG at least 120×120 looks better than Google's letter avatar.
+4. Authorized domains must include `supabase.co` (required because the redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`). After a custom Auth domain is attached in Supabase, add that host too.
+5. Save. The next Google sign-in uses the new name. Existing sessions do not need to sign out first.
+
+The line that still says **Continue to `<project-ref>.supabase.co`** is the OAuth redirect host, not the app name. Hiding that hostname needs a [Supabase custom domain](https://supabase.com/docs/guides/platform/custom-domains) on Auth, then the same host on the Google client's Authorized redirect URIs. The Next.js `/auth/callback` route is the app return URL; do not put it on the Google client.
+
+Do not use Supabase's shared Google client in production. A shared client brands as Supabase. Paste this project's own client id and secret into the Google provider.
