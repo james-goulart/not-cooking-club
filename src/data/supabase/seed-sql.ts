@@ -6,6 +6,8 @@ export const FIXTURE_WHATSAPP: Record<string, string> = {
   keer: "+351910000002",
   cook_nonno: "+351966524280",
   anna: "+351910000004",
+  // Farm to Home takes orders in its own shop; this fixture number is never used.
+  farm_to_home: "+351910000005",
 };
 
 function quote(value: string): string {

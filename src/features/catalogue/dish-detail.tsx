@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatCents, text, type CookPublic, type Dish } from "@/domain";
 import { Price } from "@/components";
-import { MENU_META } from "@/data/mock/holiday-menu";
+import { MENU_META, externalOrderFor } from "@/data/mock/holiday-menu";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { analytics } from "@/features/analytics";
 import { portionKind } from "@/features/catalogue/browse";
@@ -22,6 +23,7 @@ export function DishDetail({ dish, cook, sizes = [dish] }: { dish: Dish; cook: C
   const [notice, setNotice] = useState<string | null>(null);
   const tracked = useRef<string | null>(null);
   const name = text(dish.name, locale);
+  const external = externalOrderFor(dish.cookId);
 
   useEffect(() => {
     const key = `${locale}:${dish.id}`;
@@ -113,7 +115,20 @@ export function DishDetail({ dish, cook, sizes = [dish] }: { dish: Dish; cook: C
           {notice}
         </p>
       ) : null}
-      {dish.available ? (
+      {external ? (
+        <div className="flex flex-col gap-2">
+          <a
+            href={external.url}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex min-h-tap w-fit items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {fill(copy.orderOn, { site: external.site })}
+            <ExternalLink size={16} aria-hidden="true" />
+          </a>
+          <p className="text-xs text-muted-foreground">{fill(copy.orderOffsite, { cook: cook.displayName.split(" · ")[0] })}</p>
+        </div>
+      ) : dish.available ? (
         <Button
           type="button"
           className="min-h-tap sm:w-fit"

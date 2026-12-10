@@ -37,6 +37,8 @@ export interface CatalogueCopy extends Record<string, string> {
   unavailable: string;
   available: string;
   add: string;
+  orderOn: string;
+  orderOffsite: string;
   back: string;
   allergens: string;
   allergensMissing: string;
@@ -106,6 +108,8 @@ export const catalogueMessages: Record<Locale, CatalogueCopy> = {
     unavailable: "Esgotado",
     available: "Disponível",
     add: "Adicionar",
+    orderOn: "Encomendar em {site}",
+    orderOffsite: "Encomenda e paga no site de {cook}.",
     back: "Voltar à comida",
     allergens: "Alergénios",
     allergensMissing: "Não indicados. A ausência de lista não declara o prato seguro.",
@@ -174,6 +178,8 @@ export const catalogueMessages: Record<Locale, CatalogueCopy> = {
     unavailable: "Unavailable",
     available: "Available",
     add: "Add",
+    orderOn: "Order on {site}",
+    orderOffsite: "You order and pay on {cook}'s own site.",
     back: "Back to food",
     allergens: "Allergens",
     allergensMissing: "Not supplied. A missing list does not declare this dish safe.",

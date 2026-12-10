@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_COOKS } from "@/data/mock/cooks";
 import { MOCK_DISHES } from "@/data/mock/dishes";
-import { cardSummary, menuCards } from "@/data/mock/holiday-menu";
+import { cardSummary, externalOrderFor, menuCards } from "@/data/mock/holiday-menu";
+import { offerDish } from "@/features/catalogue/offer-dish";
 import { mockCatalogueAdapter } from "@/services/catalogue/mock-catalogue-adapter";
 
 describe("mock catalogue", () => {
-  it("has the four holiday cooks and a dish for each of them", () => {
-    expect(MOCK_COOKS.map((cook) => cook.id)).toEqual(["vita", "keer", "cook_nonno", "anna"]);
+  it("has the five holiday cooks and a dish for each of them", () => {
+    expect(MOCK_COOKS.map((cook) => cook.id)).toEqual(["vita", "keer", "cook_nonno", "anna", "farm_to_home"]);
     expect(MOCK_DISHES.length).toBeGreaterThan(10);
     for (const cook of MOCK_COOKS) {
       expect(MOCK_DISHES.some((dish) => dish.cookId === cook.id)).toBe(true);
@@ -33,5 +34,25 @@ describe("mock catalogue", () => {
     const kimchi = menuCards(MOCK_DISHES).find((card) => card.dish.id.startsWith("dish_kimchi") && card.dish.name.en === "Classic kimchi");
     expect(kimchi).toBeTruthy();
     expect(cardSummary(kimchi!.sizes)).toEqual({ priceLabel: "15-75€", sizeLabel: "0.5-3kg" });
+  });
+
+  it("sends Farm to Home orders to their own shop and keeps them out of the cart", () => {
+    const external = externalOrderFor("farm_to_home");
+    expect(external?.url).toContain("utm_source=notcookingclub");
+    expect(externalOrderFor("anna")).toBeNull();
+    const box = MOCK_DISHES.find((dish) => dish.id === "dish_fth_christmas_new_year_box");
+    expect(box).toBeTruthy();
+    let added = false;
+    const result = offerDish(box!, () => {
+      added = true;
+      return { status: "added" } as never;
+    });
+    expect(result).toBeNull();
+    expect(added).toBe(false);
+  });
+
+  it("collapses people-count sizes into one range", () => {
+    const box = menuCards(MOCK_DISHES).find((card) => card.dish.cookId === "farm_to_home" && card.sizes.length > 1);
+    expect(cardSummary(box!.sizes)).toEqual({ priceLabel: "99-169€", sizeLabel: "Serves 2–4" });
   });
 });

@@ -7,7 +7,7 @@ import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
 import { browseDishes, initialBrowseState, type BrowseState } from "@/features/catalogue/browse";
 import { CatalogHero } from "@/features/catalogue/catalog-hero";
-import { MENU_META, cardSummary, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
+import { MENU_META, cardSummary, externalOrderFor, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
 import { fill } from "@/features/catalogue/facts";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { offerDish } from "@/features/catalogue/offer-dish";
@@ -131,6 +131,7 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
             const name = dish.name.en;
             const several = sizes.length > 1;
             const summary = cardSummary(sizes);
+            const external = externalOrderFor(dish.cookId);
             return (
               <li key={meta?.group ?? dish.id} className="h-full min-w-0">
                 <DishCard
@@ -145,8 +146,10 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
                   tag={meta?.badge === "holiday" ? "Holiday" : meta?.badge === "new" ? "New" : meta?.dietary[0] ? dietLabel(meta.dietary[0]) : null}
                   priceLabel={summary.priceLabel ?? (meta && !meta.priced ? "Price coming soon" : undefined)}
                   sizeLabel={summary.sizeLabel}
-                  chooseSizeHref={several ? `/dishes/${dish.id}` : undefined}
-                  onAdd={!several && dish.available ? () => onAdd(dish) : undefined}
+                  chooseSizeHref={several && !external ? `/dishes/${dish.id}` : undefined}
+                  externalHref={external?.url}
+                  externalLabel={external ? fill(copy.orderOn, { site: external.site }) : undefined}
+                  onAdd={!several && !external && dish.available ? () => onAdd(dish) : undefined}
                 />
               </li>
             );
