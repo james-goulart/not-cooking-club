@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEV_AUTH_USER, type FoodRequestSnapshot } from "@/domain";
-import { toCookContact } from "@/data/supabase/cook-contact";
+import { mockNumberOverride, toCookContact } from "@/data/supabase/cook-contact";
 import { CheckoutCommitError } from "@/services/checkout/commit-error";
 import { createSupabaseFoodRequestStore } from "@/services/checkout/food-request-rpc";
 import { assertFoodRequestPersisted } from "@/services/checkout/persistence-result";
@@ -131,5 +131,21 @@ describe("checkout persistence", () => {
     });
     expect(toCookContact({ id: "cook_marta", whatsapp_e164: "+351910000001", active: false })).toBeNull();
     expect(toCookContact({ id: "cook_marta", whatsapp_e164: "351910000001", active: true })).toBeNull();
+  });
+
+  it("does not route every cook to MOCK_NUMBER in production", () => {
+    const local = mockNumberOverride("cook_nonno", {
+      MOCK_NUMBER: "+351935720153",
+      APP_ENV: "development",
+      NODE_ENV: "development",
+    });
+    expect(local?.whatsappE164).toBe("+351935720153");
+    expect(
+      mockNumberOverride("cook_nonno", {
+        MOCK_NUMBER: "+351935720153",
+        APP_ENV: "production",
+        NODE_ENV: "production",
+      }),
+    ).toBeNull();
   });
 });

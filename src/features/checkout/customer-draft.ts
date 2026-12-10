@@ -5,3 +5,7 @@ export function shouldForgetCustomerDraft(previousUserId: string | null, nextUse
 export function handoffVisibleTo(storedUserId: string | null, currentUserId: string | null): boolean {
   return storedUserId !== null && storedUserId === currentUserId;
 }
+
+export function handoffMatchesCart(handoffCookId: string, cartCookId: string | null): boolean {
+  return cartCookId === null || handoffCookId === cartCookId;
+}

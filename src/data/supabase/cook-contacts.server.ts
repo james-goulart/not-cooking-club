@@ -1,13 +1,7 @@
 import "server-only";
-import type { CookContact, CookContactLookup } from "@/domain";
-import { toCookContact, type CookContactRow } from "@/data/supabase/cook-contact";
+import type { CookContactLookup } from "@/domain";
+import { mockNumberOverride, toCookContact, type CookContactRow } from "@/data/supabase/cook-contact";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
-
-function mockContact(cookId: string): CookContact | null {
-  const number = process.env.MOCK_NUMBER?.trim();
-  if (!number) return null;
-  return toCookContact({ id: cookId, whatsapp_e164: number, active: true });
-}
 
 function isContactRow(value: unknown): value is CookContactRow {
   if (!value || typeof value !== "object") return false;
@@ -18,7 +12,7 @@ function isContactRow(value: unknown): value is CookContactRow {
 export function getCookContactLookup(): CookContactLookup {
   return {
     async getContact(cookId) {
-      const mock = mockContact(cookId);
+      const mock = mockNumberOverride(cookId);
       if (mock) return mock;
 
       const service = createSupabaseServiceClient();

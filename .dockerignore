@@ -9,7 +9,6 @@ test-results
 playwright-report
 blob-report
 .env*
-!.env.example
 *.md
 supabase/.temp
 agent-transcripts

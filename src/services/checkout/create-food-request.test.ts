@@ -61,7 +61,48 @@ describe("createFoodRequest", () => {
     expect(result.body.totalCents).toBe(caldo.priceCents + bacalhau.priceCents * 2);
     expect(result.body.whatsappUrl).toContain("https://wa.me/351910000001?text=");
     expect(result.body.whatsappUrl).toContain("req_test");
+    expect(decodeURIComponent(result.body.whatsappUrl)).toContain("Olá Mr. Nonno");
     expect(readMemoryFoodRequest("req_test")?.status).toBe("submitted");
+  });
+
+  it("greets the cook on the dishes even when every contact shares one number", async () => {
+    const sameNumber = {
+      async getContact(cookId: string) {
+        return { cookId, whatsappE164: "+351935720153" };
+      },
+    };
+    const lasagna = MOCK_DISHES.find((dish) => dish.id === "dish_lasagna_bolognese");
+    const jam = MOCK_DISHES.find((dish) => dish.id === "dish_blackcurrant_jam");
+    if (!lasagna || !jam) throw new Error("missing fixture");
+
+    const nonno = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "en",
+          lines: [{ dishId: lasagna.id, quantity: 1, expectedUnitPriceCents: lasagna.priceCents }],
+        },
+      },
+      { ...deps, contacts: sameNumber, createId: () => "req_nonno" },
+    );
+    const kirill = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "en",
+          lines: [{ dishId: jam.id, quantity: 1, expectedUnitPriceCents: jam.priceCents }],
+        },
+      },
+      { ...deps, contacts: sameNumber, createId: () => "req_kirill" },
+    );
+
+    expect(nonno.ok && kirill.ok).toBe(true);
+    if (!nonno.ok || !kirill.ok) return;
+    expect(nonno.body.whatsappUrl).toContain("https://wa.me/351935720153?text=");
+    expect(kirill.body.whatsappUrl).toContain("https://wa.me/351935720153?text=");
+    expect(decodeURIComponent(nonno.body.whatsappUrl)).toContain("Hello Mr. Nonno");
+    expect(decodeURIComponent(kirill.body.whatsappUrl)).toContain("Hello Kirill · Keer Club");
+    expect(decodeURIComponent(nonno.body.whatsappUrl)).not.toContain("Kirill");
   });
 
   it("rejects an anonymous customer", async () => {
