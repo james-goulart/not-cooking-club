@@ -657,7 +657,7 @@ export const HOLIDAY_COOKS: CookPublic[] = [
     ),
     neighborhood: "Alentejo",
     city: "Portugal",
-    imagePath: photo("farmtohome-natal-cabaz"),
+    imagePath: photo("farmtohome-team"),
     active: true,
   },
 ];
