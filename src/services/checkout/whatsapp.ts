@@ -13,42 +13,44 @@ export function buildWhatsAppMessage(snapshot: Pick<
   customerName: string;
 }): string {
   const locale: Locale = snapshot.locale;
+  // Greet the cook by name, not by the listing title ("Anna · Homemade Kimchi Lisbon" -> "Anna").
+  const cookName = snapshot.cookName.split(" · ")[0].trim() || snapshot.cookName;
   const lines = snapshot.lines
     .map((line) => {
       const name = text(line.name, locale);
       const total = formatCents(line.lineTotalCents, locale);
-      return `${line.quantity}× ${name} — ${total}`;
+      return `${line.quantity}× ${name} · ${total}`;
     })
     .join("\n");
   const total = formatCents(snapshot.totalCents, locale);
   const note = snapshot.note?.trim() ? snapshot.note.trim() : null;
+  // The request id stays out of the message. It is saved in food_requests with the
+  // cook, lines and total, which is where invoices are built from.
 
   if (locale === "pt") {
     return [
-      `Olá ${snapshot.cookName}, sou ${snapshot.customerName}. Quero pedir:`,
+      `Olá ${cookName}, sou ${snapshot.customerName} e encontrei-te no Not Cooking Club. Quero pedir:`,
       "",
       lines,
       "",
       `Total: ${total}`,
       note ? `\nNota: ${note}` : "",
       "",
-      `Referência ${snapshot.id}. Este pedido ainda não está confirmado.`,
-      "Podes confirmar a disponibilidade e como queres combinar o pagamento e a entrega?",
+      "Podes confirmar se tens disponibilidade e como combinamos o pagamento e a entrega?",
     ]
       .filter((part) => part !== "")
       .join("\n");
   }
 
   return [
-    `Hello ${snapshot.cookName}, I'm ${snapshot.customerName}. I'd like to request:`,
+    `Hello ${cookName}, I'm ${snapshot.customerName} and I found you on Not Cooking Club. I'd like to order:`,
     "",
     lines,
     "",
     `Total: ${total}`,
     note ? `\nNote: ${note}` : "",
     "",
-    `Reference ${snapshot.id}. This request is not confirmed yet.`,
-    "Can you confirm availability and how we should arrange payment and fulfilment?",
+    "Can you let me know if this is available and how we arrange payment and delivery or pickup?",
   ]
     .filter((part) => part !== "")
     .join("\n");

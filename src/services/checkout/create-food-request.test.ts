@@ -60,7 +60,7 @@ describe("createFoodRequest", () => {
     expect(result.body.status).toBe("submitted");
     expect(result.body.totalCents).toBe(caldo.priceCents + bacalhau.priceCents * 2);
     expect(result.body.whatsappUrl).toContain("https://wa.me/351910000001?text=");
-    expect(result.body.whatsappUrl).toContain("req_test");
+    expect(result.body.whatsappUrl).not.toContain("req_test");
     expect(decodeURIComponent(result.body.whatsappUrl)).toContain("Olá Mr. Nonno");
     expect(readMemoryFoodRequest("req_test")?.status).toBe("submitted");
   });
@@ -101,7 +101,7 @@ describe("createFoodRequest", () => {
     expect(nonno.body.whatsappUrl).toContain("https://wa.me/351935720153?text=");
     expect(kirill.body.whatsappUrl).toContain("https://wa.me/351935720153?text=");
     expect(decodeURIComponent(nonno.body.whatsappUrl)).toContain("Hello Mr. Nonno");
-    expect(decodeURIComponent(kirill.body.whatsappUrl)).toContain("Hello Kirill · Keer Club");
+    expect(decodeURIComponent(kirill.body.whatsappUrl)).toContain("Hello Kirill, I'm");
     expect(decodeURIComponent(nonno.body.whatsappUrl)).not.toContain("Kirill");
   });
 

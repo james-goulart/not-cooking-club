@@ -101,9 +101,9 @@ describe("checkout persistence", () => {
       cookName: "Marta",
       customerName: "Ana",
     });
-    expect(message).toContain("req_test");
-    expect(message).toContain("não está confirmado");
-    expect(message).toContain("confirmar a disponibilidade");
+    expect(message).not.toContain("req_test");
+    expect(message).toContain("Not Cooking Club");
+    expect(message).toContain("se tens disponibilidade");
     const url = buildWhatsAppUrl("+351 910 000 001", message);
     const parsed = new URL(url);
     expect(parsed.origin).toBe("https://wa.me");
@@ -120,8 +120,8 @@ describe("checkout persistence", () => {
       cookName: "Marta",
       customerName: "Ana",
     });
-    expect(english).toContain("not confirmed yet");
-    expect(english).toContain("confirm availability");
+    expect(english).not.toContain("req_test");
+    expect(english).toContain("if this is available");
   });
 
   it("drops inactive cooks and invalid numbers from contact rows", () => {
