@@ -36,7 +36,8 @@ test.describe("auth", () => {
 
     await installCart(page, soupCart());
     await page.goto("/checkout");
-    await expect(page.getByText("Entra com Google para preparar o pedido. O carrinho mantém-se neste browser.")).toBeVisible();
+    await expect(page.getByText("Entra para preparar o pedido. A ligação por email traz este carrinho contigo.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /sign-in link|ligação de acesso/i })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
     await expect(page.getByText("Um pedido preparado não está confirmado, enviado nem pago. O cozinheiro confirma contigo no WhatsApp.")).toBeVisible();

@@ -62,6 +62,7 @@ Limits: quantity 1–20, 30 lines, storage key `ntec.cart.v1`. Quantity `0` remo
 interface AuthApi {
   state: AuthState; // loading | anonymous | authenticated
   signInWithGoogle(redirectPath: string): Promise<void>;
+  signInWithEmail(email: string, redirectPath: string, cartToken: string | null): Promise<void>;
   signOut(): Promise<void>;
 }
 ```

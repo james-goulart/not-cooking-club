@@ -2,13 +2,14 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AuthApi, AuthSessionResponse, AuthState } from "@/domain";
-import { AuthNotConfiguredError } from "@/domain";
+import { AuthNotConfiguredError, EmailSignInError } from "@/domain";
 import { analytics } from "@/features/analytics";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { AuthRedirectNotice } from "@/features/auth/auth-redirect-notice";
 import { AUTH_COMPLETED_STORAGE_KEY, nextAuthCompletion } from "@/services/auth/completion";
 import { parseAuthUser } from "@/services/auth/map-user";
 import { safeReturnPath } from "@/services/auth/return-path";
+import { canonicalSignInEmail, retryEmailSignInForExistingAccount } from "@/services/auth/sign-in-email";
 
 const AuthContext = createContext<AuthApi | null>(null);
 
@@ -106,6 +107,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const supabase = createSupabaseBrowserClient();
         if (!supabase) throw new AuthNotConfiguredError();
         window.location.assign(`/api/auth/google?next=${encodeURIComponent(next)}`);
+      },
+      async signInWithEmail(email: string, redirectPath: string, cartToken: string | null) {
+        const canonical = canonicalSignInEmail(email);
+        if (!canonical) throw new EmailSignInError("invalid_email");
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) throw new AuthNotConfiguredError();
+        const next = safeReturnPath(redirectPath);
+        const confirm = new URL("/auth/confirm", window.location.origin);
+        confirm.searchParams.set("next", next);
+        if (cartToken) confirm.searchParams.set("cart", cartToken);
+        let errorCode: string | undefined;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const { error } = await supabase.auth.signInWithOtp({
+            email: canonical,
+            options: {
+              emailRedirectTo: confirm.toString(),
+              shouldCreateUser: attempt === 0,
+            },
+          });
+          if (!error) return;
+          errorCode = error.code;
+          if (!retryEmailSignInForExistingAccount(error.code, attempt)) break;
+        }
+        if (errorCode === "over_email_send_rate_limit") throw new EmailSignInError("rate_limited");
+        if (errorCode === "email_address_not_authorized") throw new EmailSignInError("not_authorized");
+        throw new EmailSignInError("failed");
       },
       async signOut() {
         analytics.capture({ name: "auth_signed_out", properties: {} });

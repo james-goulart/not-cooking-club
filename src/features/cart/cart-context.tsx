@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AddDishResult, Cart, Dish, PendingCookReplacement } from "@/domain";
 import { ConfirmDialog } from "@/components";
 import { captureCartEvent } from "@/features/cart/capture";
 import { cartMessages } from "@/features/cart/i18n";
 import { cartTotalCents, clampQuantity, planAdd, removeLine, replaceWithDish, setLineQuantity } from "@/features/cart/plan";
+import { cartFromLink } from "@/features/cart/link";
 import { commitCart, getCartSnapshot, getServerCartSnapshot, subscribeCart } from "@/features/cart/store";
 import { useLocale } from "@/features/i18n";
 
@@ -34,6 +35,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
   const [pending, setPending] = useState<PendingCookReplacement | null>(null);
   const [pendingDish, setPendingDish] = useState<Dish | null>(null);
+
+  useEffect(() => {
+    const token = new URL(window.location.href).searchParams.get("cart");
+    if (!token) return;
+    let cancelled = false;
+    void cartFromLink(token)
+      .then((restored) => {
+        if (cancelled) return;
+        if (restored) commitCart(restored);
+        const current = new URL(window.location.href);
+        if (current.searchParams.get("cart") !== token) return;
+        current.searchParams.delete("cart");
+        window.history.replaceState(window.history.state, "", `${current.pathname}${current.search}${current.hash}`);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const addDish = useCallback((dish: Dish, quantity = 1): AddDishResult => {
     const current = getCartSnapshot();

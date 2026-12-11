@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AuthNotConfiguredError,
+  EmailSignInError,
   MAX_REQUEST_NOTE_LENGTH,
   text,
   type CookPublic,
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { authMessages } from "@/features/auth/i18n";
 import { useAuth } from "@/features/auth";
 import { useCart } from "@/features/cart";
+import { encodeCartForLink } from "@/features/cart/link";
 import { captureCheckoutEvent } from "@/features/checkout/capture";
 import { shouldForgetCustomerDraft, handoffMatchesCart, handoffVisibleTo } from "@/features/checkout/customer-draft";
 import { clearStoredHandoff, readStoredHandoff, writeStoredHandoff, type StoredHandoff } from "@/features/checkout/handoff-storage";
@@ -36,7 +38,7 @@ const RETURN_PATH = "/checkout";
 
 export function CheckoutForm() {
   const { locale } = useLocale();
-  const { state, signInWithGoogle } = useAuth();
+  const { state, signInWithGoogle, signInWithEmail } = useAuth();
   const { cart, ready, clear, addDish, removeDish } = useCart();
   const copy = checkoutMessages[locale];
   const authCopy = authMessages[locale];
@@ -50,6 +52,9 @@ export function CheckoutForm() {
   const [handoff, setHandoff] = useState<StoredHandoff | null>(null);
   const [loadedCook, setLoadedCook] = useState<{ cookId: string; cook: CookPublic | null } | null>(null);
   const [trackedUserId, setTrackedUserId] = useState<string | null | undefined>(undefined);
+  const [email, setEmail] = useState("");
+  const [sendingLink, setSendingLink] = useState(false);
+  const [linkSent, setLinkSent] = useState(false);
   const tracked = useRef(false);
   const submitLock = useRef(false);
   const currentUserId = state.status === "loading" ? undefined : (state.user?.id ?? null);
@@ -156,6 +161,22 @@ export function CheckoutForm() {
     }
   }
 
+  async function sendLink(event: { preventDefault(): void }) {
+    event.preventDefault();
+    setErrorCode(null);
+    setSendingLink(true);
+    try {
+      await signInWithEmail(email, RETURN_PATH, encodeCartForLink(cart));
+      setLinkSent(true);
+    } catch (caught) {
+      if (caught instanceof AuthNotConfiguredError) setErrorCode("notConfigured");
+      else if (caught instanceof EmailSignInError) setErrorCode(caught.code);
+      else setErrorCode("emailFailed");
+    } finally {
+      setSendingLink(false);
+    }
+  }
+
   async function submit() {
     if (submitLock.current || state.status !== "authenticated" || !cart.cookId || priceChanges.length > 0) return;
     if (blockingUnavailable.length > 0) return;
@@ -252,6 +273,14 @@ export function CheckoutForm() {
   const errorText =
     errorCode === "notConfigured"
       ? (authCopy.notConfigured ?? "")
+      : errorCode === "invalid_email"
+        ? authCopy.emailInvalid
+        : errorCode === "not_authorized"
+          ? authCopy.emailNotAuthorized
+          : errorCode === "rate_limited"
+            ? authCopy.emailRateLimited
+            : errorCode === "failed" || errorCode === "emailFailed"
+              ? authCopy.emailFailed
       : errorCode
         ? (copy[errorCode] ?? copy.validation ?? "")
         : null;
@@ -302,8 +331,31 @@ export function CheckoutForm() {
           </label>
           {state.status === "loading" ? <p className="text-sm">{copy.authLoading}</p> : null}
           {state.status === "anonymous" ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               <p className="text-sm">{copy.signInPrompt}</p>
+              {linkSent ? (
+                <p className="text-sm" role="status">
+                  {authCopy.linkSent}
+                </p>
+              ) : (
+                <form className="flex flex-col gap-2" onSubmit={(event) => void sendLink(event)}>
+                  <label className="flex flex-col gap-2 text-sm">
+                    {authCopy.emailLabel}
+                    <span className="text-muted-foreground">{authCopy.sameEmail}</span>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      className="min-h-tap w-full rounded-lg border px-2.5"
+                      onChange={(event) => setEmail(event.target.value)}
+                    />
+                  </label>
+                  <Button type="submit" className="min-h-tap" disabled={sendingLink}>
+                    {sendingLink ? authCopy.sendingLink : authCopy.sendLink}
+                  </Button>
+                </form>
+              )}
               <Button type="button" className="min-h-tap" onClick={() => void signIn()}>
                 {authCopy.signIn}
               </Button>

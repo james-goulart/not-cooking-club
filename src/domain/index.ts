@@ -6,6 +6,7 @@ export {
 } from "@/domain/analytics";
 export {
   AuthNotConfiguredError,
+  EmailSignInError,
   DEV_AUTH_HEADER,
   DEV_AUTH_HEADER_VALUE,
   DEV_AUTH_USER,

@@ -20,7 +20,18 @@ export interface AuthSessionResponse {
 export interface AuthApi {
   state: AuthState;
   signInWithGoogle(redirectPath: string): Promise<void>;
+  signInWithEmail(email: string, redirectPath: string, cartToken: string | null): Promise<void>;
   signOut(): Promise<void>;
+}
+
+export class EmailSignInError extends Error {
+  readonly code: "invalid_email" | "not_authorized" | "rate_limited" | "failed";
+
+  constructor(code: EmailSignInError["code"]) {
+    super(code);
+    this.name = "EmailSignInError";
+    this.code = code;
+  }
 }
 
 export class AuthNotConfiguredError extends Error {

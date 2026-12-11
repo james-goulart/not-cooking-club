@@ -38,6 +38,7 @@ vi.mock("@/features/auth", () => ({
           }
         : { status: auth.status, user: null },
     signInWithGoogle: signIn,
+    signInWithEmail: vi.fn(),
     signOut: vi.fn(),
   }),
 }));
