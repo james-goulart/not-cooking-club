@@ -14,7 +14,7 @@ import { authMessages } from "@/features/auth/i18n";
 import { useAuth } from "@/features/auth";
 import { useCart } from "@/features/cart";
 import { captureCheckoutEvent } from "@/features/checkout/capture";
-import { shouldForgetCustomerDraft, handoffVisibleTo } from "@/features/checkout/customer-draft";
+import { shouldForgetCustomerDraft, handoffMatchesCart, handoffVisibleTo } from "@/features/checkout/customer-draft";
 import { clearStoredHandoff, readStoredHandoff, writeStoredHandoff, type StoredHandoff } from "@/features/checkout/handoff-storage";
 import { consumeIdempotencyKey, idempotencyKeyFor, requestFingerprint } from "@/features/checkout/idempotency";
 import { checkoutMessages } from "@/features/checkout/i18n";
@@ -60,8 +60,9 @@ export function CheckoutForm() {
     setTrackedUserId(currentUserId);
     if (previousUserId === undefined) {
       const stored = readStoredHandoff();
-      if (stored && handoffVisibleTo(stored.userId, currentUserId)) setHandoff(stored);
-      else if (stored) clearStoredHandoff();
+      if (stored && handoffVisibleTo(stored.userId, currentUserId) && handoffMatchesCart(stored.cookId, cart.cookId)) {
+        setHandoff(stored);
+      } else if (stored) clearStoredHandoff();
     } else if (shouldForgetCustomerDraft(previousUserId, currentUserId)) {
       setNote("");
       setHandoff(null);
@@ -78,6 +79,12 @@ export function CheckoutForm() {
   const priced = priceCartLines(cart.lines, overrides);
   const subtotalCents = foodSubtotalCents(priced);
   const blockingUnavailable = unavailableIds.filter((dishId) => cart.lines.some((line) => line.dishId === dishId));
+
+  useEffect(() => {
+    if (!handoff) return;
+    if (handoffMatchesCart(handoff.cookId, cart.cookId)) return;
+    forgetHandoff();
+  }, [cart.cookId, handoff]);
 
   useEffect(() => {
     if (!ready || !cart.cookId || tracked.current) return;
@@ -351,7 +358,9 @@ export function CheckoutForm() {
           {errorText}
         </p>
       ) : null}
-      {handoff && handoffVisibleTo(handoff.userId, state.user?.id ?? null) ? (
+      {handoff &&
+      handoffVisibleTo(handoff.userId, state.user?.id ?? null) &&
+      handoffMatchesCart(handoff.cookId, cart.cookId) ? (
         <HandoffPanel
           locale={locale}
           requestId={handoff.requestId}

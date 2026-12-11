@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseWhatsAppHandoff } from "@/features/checkout/whatsapp-link";
 import { buildFoodRequestBody, foodSubtotalCents, parseCheckoutFailure, parseFoodRequestBody, priceCartLines } from "@/features/checkout/request";
-import { handoffVisibleTo, shouldForgetCustomerDraft } from "@/features/checkout/customer-draft";
+import { handoffMatchesCart, handoffVisibleTo, shouldForgetCustomerDraft } from "@/features/checkout/customer-draft";
 import type { CartLine } from "@/domain";
 
 describe("WhatsApp handoff links", () => {
@@ -70,5 +70,11 @@ describe("customer draft", () => {
     expect(handoffVisibleTo("usr_a", "usr_a")).toBe(true);
     expect(handoffVisibleTo("usr_a", "usr_b")).toBe(false);
     expect(handoffVisibleTo("usr_a", null)).toBe(false);
+  });
+
+  it("hides a previous cook's WhatsApp link once the cart is for someone else", () => {
+    expect(handoffMatchesCart("keer", null)).toBe(true);
+    expect(handoffMatchesCart("cook_nonno", "cook_nonno")).toBe(true);
+    expect(handoffMatchesCart("keer", "cook_nonno")).toBe(false);
   });
 });
