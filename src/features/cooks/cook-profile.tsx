@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import type { CookPublic, Dish } from "@/domain";
 import { text } from "@/domain";
 import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
-import { MENU_META, cardSummary, menuCards } from "@/data/mock/holiday-menu";
+import { MENU_META, cardSummary, externalOrderFor, menuCards } from "@/data/mock/holiday-menu";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { fill } from "@/features/catalogue/facts";
 import { FoodMedia } from "@/features/catalogue/food-media";
@@ -21,6 +22,7 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
   const copy = cookMessages[locale];
   const dishCopy = catalogueMessages[locale];
   const menu = menuCards(dishes.filter((dish) => dish.cookId === cook.id && dish.imagePath));
+  const external = externalOrderFor(cook.id);
   const [notice, setNotice] = useState<string | null>(null);
   const tracked = useRef<string | null>(null);
 
@@ -45,6 +47,20 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
           <h1 className="text-3xl font-medium tracking-tight text-balance">{cook.displayName}</h1>
           <p className="max-w-2xl leading-relaxed">{text(cook.bio, locale)}</p>
         </div>
+        {external ? (
+          <div className="flex flex-col gap-2">
+            <a
+              href={external.url}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              {fill(dishCopy.orderOn, { site: external.site })}
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+            <p className="text-xs text-muted-foreground">{fill(dishCopy.orderOffsite, { cook: cook.displayName.split(" · ")[0] })}</p>
+          </div>
+        ) : null}
         <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
           <div className="flex flex-col gap-1">
             <dt className="font-medium">{copy.serviceArea}</dt>
@@ -90,9 +106,11 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
                   unavailableLabel={dishCopy.unavailable}
                   priceLabel={summary.priceLabel ?? (meta && !meta.priced ? (locale === "pt" ? "Preço em breve" : "Price coming soon") : undefined)}
                   sizeLabel={summary.sizeLabel}
-                  chooseSizeHref={several ? `/dishes/${dish.id}` : undefined}
+                  chooseSizeHref={several && !external ? `/dishes/${dish.id}` : undefined}
+                  externalHref={external?.url}
+                  externalLabel={external ? fill(dishCopy.orderOn, { site: external.site }) : undefined}
                   onAdd={
-                    !several && dish.available
+                    !several && !external && dish.available
                       ? () => {
                           const result = offerDish(dish, addDish);
                           if (result?.status === "added") setNotice(dishCopy.added);

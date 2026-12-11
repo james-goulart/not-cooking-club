@@ -459,7 +459,60 @@ const specs: Spec[] = [
       ["1kg", 30, 2, "1 kg"],
     ],
   ),
+  {
+    id: "dish_fth_christmas_hamper",
+    slug: "sustainable-christmas-hamper",
+    cookId: "farm_to_home",
+    name: "Sustainable Christmas Hamper",
+    description:
+      "A gift from the farm with two seasonal soups, roast kid goat, pike-perch à Brás, rabanadas, farm bread, 250 g bone broth, cinnamon Christmas biscuits and a card with your message. Farm to Home ships straight to the person you're gifting, and the delivery note shows no prices. The price includes delivery on Wednesday 23 December. Order by Sunday 20 December.",
+    priceEur: 95,
+    servings: 2,
+    image: "farmtohome-natal-cabaz",
+    category: "holiday",
+    unit: "hamper",
+    sizeLabel: "Gift hamper",
+    badge: "holiday",
+  },
+  ...sizes(
+    "dish_fth_christmas_new_year_box",
+    {
+      cookId: "farm_to_home",
+      name: "Christmas & New Year Box",
+      description:
+        "Christmas Eve dinner and Christmas Day lunch, ready to heat. For each person you get a seasonal soup, pike-perch à Brás for Christmas Eve, roast kid goat with baby potatoes and garden vegetables for Christmas Day, rabanadas with quince in syrup, farm bread and cinnamon Christmas biscuits. The price includes delivery. Choose Wednesday 23 December (order by Sunday 20 December) or Wednesday 30 December (order by Sunday 27 December).",
+      image: "farmtohome-natal-caixa",
+      category: "holiday",
+      unit: "box",
+      badge: "holiday",
+    },
+    [
+      ["2", 99, 2, "Serves 2"],
+      ["4", 169, 4, "Serves 4"],
+    ],
+  ),
 ];
+
+/**
+ * Cooks who take orders and payment in their own shop. Their dishes never
+ * enter the cart: cards and pages link out instead. The partner tracks the
+ * orders through the UTM tags for the commission.
+ */
+export interface ExternalOrder {
+  url: string;
+  site: string;
+}
+
+export const EXTERNAL_ORDER: Record<string, ExternalOrder> = {
+  farm_to_home: {
+    url: "https://farmtohome.pt/en/natal?utm_source=notcookingclub&utm_medium=partner&utm_campaign=fth-natal-26",
+    site: "farmtohome.pt",
+  },
+};
+
+export function externalOrderFor(cookId: string): ExternalOrder | null {
+  return EXTERNAL_ORDER[cookId] ?? null;
+}
 
 export const MENU_META: Record<string, DishMenuMeta> = Object.fromEntries(
   specs.map((item) => [
@@ -538,7 +591,11 @@ function sizeRange(labels: string[]): string | null {
     if (first.unit === last.unit) return `${first.amount}-${last.amount}${last.unit}`;
     return `${first.amount}${first.unit}-${last.amount}${last.unit}`;
   }
-  if (first.raw && last.raw && first.raw !== last.raw) return `${first.raw}–${last.raw}`;
+  if (first.raw && last.raw && first.raw !== last.raw) {
+    const head = first.raw.replace(/\s*\S+$/, "");
+    if (head && last.raw.startsWith(`${head} `)) return `${first.raw}–${last.raw.slice(head.length + 1)}`;
+    return `${first.raw}–${last.raw}`;
+  }
   return labels[0] ?? null;
 }
 
@@ -589,6 +646,18 @@ export const HOLIDAY_COOKS: CookPublic[] = [
     neighborhood: "Baixa",
     city: "Lisbon",
     imagePath: photo("anna-portrait"),
+    active: true,
+  },
+  {
+    id: "farm_to_home",
+    slug: "farm-to-home",
+    displayName: "Farm to Home · Quinta Terramay",
+    bio: both(
+      "Portuguese farm cooking from a regenerative farm in the Alentejo. The chefs at Quinta Terramay cook with what the farm grows and raises and add no preservatives. Each dish arrives ready to heat, and Farm to Home delivers to your door anywhere in mainland Portugal. You order and pay in Farm to Home's own shop.",
+    ),
+    neighborhood: "Alentejo",
+    city: "Portugal",
+    imagePath: photo("farmtohome-team"),
     active: true,
   },
 ];

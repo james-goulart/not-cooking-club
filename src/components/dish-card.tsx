@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ExternalLink, Plus } from "lucide-react";
 import type { Dish, Locale } from "@/domain";
 import { text } from "@/domain";
 import { ImageFrame } from "@/components/image-frame";
@@ -24,6 +24,9 @@ export interface DishCardProps {
   priceLabel?: string;
   sizeLabel?: string | null;
   chooseSizeHref?: string;
+  /** Cooks who sell in their own shop: the card links out instead of adding. */
+  externalHref?: string;
+  externalLabel?: string;
 }
 
 export function DishCard({
@@ -40,12 +43,14 @@ export function DishCard({
   priceLabel,
   sizeLabel,
   chooseSizeHref,
+  externalHref,
+  externalLabel,
 }: DishCardProps) {
   const name = text(dish.name, locale);
   const comingSoon = priceLabel === "Price coming soon" || priceLabel === "Preço em breve";
   const soldOut = !dish.available && !comingSoon;
   const badge = soldOut ? unavailableLabel : tag;
-  const plusHref = chooseSizeHref ?? (dish.available && !onAdd ? href : null);
+  const plusHref = externalHref ? null : chooseSizeHref ?? (dish.available && !onAdd ? href : null);
 
   return (
     <article aria-label={name} className={`flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card ${soldOut ? "opacity-50" : ""}`}>
@@ -87,7 +92,18 @@ export function DishCard({
             </p>
             {sizeLabel ? <p className="mt-1 line-clamp-1 text-[10px] leading-4 text-muted-foreground md:text-xs">{sizeLabel}</p> : <p className="mt-1 h-4" aria-hidden="true" />}
           </div>
-          {plusHref ? (
+          {externalHref ? (
+            <a
+              href={externalHref}
+              target="_blank"
+              rel="noopener"
+              aria-label={externalLabel}
+              title={externalLabel}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              <ExternalLink size={18} aria-hidden="true" />
+            </a>
+          ) : plusHref ? (
             <Link
               href={plusHref}
               aria-label={addLabel}
