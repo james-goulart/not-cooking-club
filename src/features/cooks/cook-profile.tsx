@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { CalendarClock, CalendarX, ExternalLink, Info, MapPin, Truck } from "lucide-react";
+import { CalendarClock, CalendarX, ChevronLeft, ChevronRight, ExternalLink, Info, MapPin, Truck } from "lucide-react";
 import type { CookPublic, Dish } from "@/domain";
 import { text } from "@/domain";
 import { DishCard } from "@/components";
@@ -134,29 +134,25 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
       </header>
       {paragraphs.length > 0 ? (
         <section className="mt-10 md:mt-16" aria-labelledby="cook-story">
-          <h2 id="cook-story" className="text-2xl font-semibold tracking-tight">
-            {copy.story}
-          </h2>
-          <div className="mt-6 grid gap-8 md:grid-cols-12 md:gap-12">
-            <div className={`max-w-[680px] space-y-5 text-[17px] leading-[1.7] ${storyPhotos.length ? "md:col-span-7" : "md:col-span-12"}`}>
-              {paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </div>
-            {storyPhotos.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4 self-start md:sticky md:top-24 md:col-span-5 md:grid-cols-1">
-                {storyPhotos.map((src) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={src}
-                    src={src}
-                    alt={copy.storyPhotoAlt.replace("{name}", shortName)}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-[4/5] w-full rounded-3xl bg-placeholder object-cover"
-                  />
+          <div className="grid gap-8 md:grid-cols-12 md:gap-12">
+            <div className={`max-w-[680px] ${storyPhotos.length ? "md:col-span-7" : "md:col-span-12"}`}>
+              <h2 id="cook-story" className="text-2xl font-semibold tracking-tight">
+                {copy.story}
+              </h2>
+              <div className="mt-6 space-y-5 text-[17px] leading-[1.7]">
+                {paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
                 ))}
               </div>
+            </div>
+            {storyPhotos.length > 0 ? (
+              <StoryCarousel
+                photos={storyPhotos}
+                alt={copy.storyPhotoAlt.replace("{name}", shortName)}
+                previousLabel={copy.previousPhoto}
+                nextLabel={copy.nextPhoto}
+                photoOfLabel={copy.photoOf}
+              />
             ) : null}
           </div>
         </section>
@@ -301,3 +297,93 @@ const DIET_LABELS: Record<"pt" | "en", Record<string, string>> = {
     vegetarian: "Vegetariano",
   },
 };
+
+function StoryCarousel({
+  photos,
+  alt,
+  previousLabel,
+  nextLabel,
+  photoOfLabel,
+}: {
+  photos: string[];
+  alt: string;
+  previousLabel: string;
+  nextLabel: string;
+  photoOfLabel: string;
+}) {
+  const track = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const several = photos.length > 1;
+
+  function go(next: number) {
+    const element = track.current;
+    if (!element) return;
+    const target = (next + photos.length) % photos.length;
+    element.scrollTo({ left: target * element.clientWidth, behavior: "smooth" });
+    setIndex(target);
+  }
+
+  function onScroll() {
+    const element = track.current;
+    if (!element || element.clientWidth === 0) return;
+    setIndex(Math.round(element.scrollLeft / element.clientWidth));
+  }
+
+  return (
+    <div className="self-start md:col-span-5" aria-roledescription="carousel">
+      <div className="relative">
+        <div
+          ref={track}
+          onScroll={onScroll}
+          className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {photos.map((src, position) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={src}
+              src={src}
+              alt={alt}
+              loading={position === 0 ? "eager" : "lazy"}
+              decoding="async"
+              className="aspect-[4/5] w-full shrink-0 snap-center bg-placeholder object-cover md:aspect-[4/3]"
+            />
+          ))}
+        </div>
+        {several ? (
+          <>
+            <button
+              type="button"
+              onClick={() => go(index - 1)}
+              aria-label={previousLabel}
+              className="absolute left-3 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground shadow-sm transition hover:bg-card"
+            >
+              <ChevronLeft className="size-5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(index + 1)}
+              aria-label={nextLabel}
+              className="absolute right-3 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground shadow-sm transition hover:bg-card"
+            >
+              <ChevronRight className="size-5" aria-hidden />
+            </button>
+          </>
+        ) : null}
+      </div>
+      {several ? (
+        <div className="mt-3 flex justify-center gap-2">
+          {photos.map((src, position) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => go(position)}
+              aria-label={fill(photoOfLabel, { n: String(position + 1), total: String(photos.length) })}
+              aria-current={position === index}
+              className={`h-2 rounded-full transition-all ${position === index ? "w-6 bg-foreground" : "w-2 bg-muted-foreground/40"}`}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
