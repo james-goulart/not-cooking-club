@@ -146,7 +146,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       {children}
       <ConfirmDialog
         open={pending !== null}
-        title={copy.replaceTitle ?? "Switch cook?"}
+        title={copy.replaceTitle ?? "Switch chef?"}
         description={copy.replaceBody ?? ""}
         confirmLabel={copy.confirm ?? "Replace"}
         cancelLabel={copy.cancel ?? "Cancel"}

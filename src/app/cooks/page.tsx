@@ -3,8 +3,8 @@ import { CookDirectory } from "@/features/cooks/cook-directory";
 import { getCatalogueAdapter } from "@/services/catalogue";
 
 export const metadata: Metadata = {
-  title: "Meet the cooks · Not Cooking Club",
-  description: "Chefs and home cooks around Lisbon: Italian family dishes, kimchi, Georgian food, gluten-free baking, macarons and Portuguese farm cooking.",
+  title: "Meet the chefs · Not Cooking Club",
+  description: "Chefs around Lisbon: Italian family dishes, kimchi, Georgian food, gluten-free baking, macarons and Portuguese farm cooking.",
   alternates: { canonical: "/cooks" },
 };
 

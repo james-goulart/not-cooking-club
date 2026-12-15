@@ -88,7 +88,7 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
             />
           </label>
           <select
-            aria-label="All cooks"
+            aria-label="All chefs"
             value={state.cookId ?? ""}
             onChange={(event) =>
               setState((current) => ({
@@ -98,7 +98,7 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
             }
             className="min-h-11 w-32 rounded-full bg-card px-4 text-xs md:w-52"
           >
-            <option value="">All cooks</option>
+            <option value="">All chefs</option>
             {cooks.map((cook) => (
               <option key={cook.id} value={cook.id}>
                 {cook.displayName}

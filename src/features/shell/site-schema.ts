@@ -14,7 +14,7 @@ export function siteJsonLd(siteUrl: string): Record<string, unknown> {
         name: "Not Cooking Club",
         url: `${root}/`,
         logo: { "@type": "ImageObject", url: `${root}/ncc-oauth-logo.png`, width: 512, height: 512 },
-        description: "Not Cooking Club is a marketplace in Lisbon where home cooks sell homemade food and share their recipes.",
+        description: "Not Cooking Club is a marketplace in Lisbon where chefs sell homemade food and share their recipes.",
         email: "hello@notcookingclub.com",
         sameAs: ["https://instagram.com/notcookingclub"],
         areaServed: { "@type": "City", name: "Lisbon" },

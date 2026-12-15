@@ -9,7 +9,7 @@ export function GET() {
   const lines = [
     "# Not Cooking Club",
     "",
-    "> Not Cooking Club is a marketplace in Lisbon where home cooks sell homemade food. The site also publishes home recipes from its chefs and from the home cooks who taught them, each with the cook's own tips.",
+    "> Not Cooking Club is a marketplace in Lisbon where chefs sell homemade food. The site also publishes home recipes from its chefs and from the home cooks who taught them, each with the cook's own tips.",
     "",
     "## Pages",
     "",

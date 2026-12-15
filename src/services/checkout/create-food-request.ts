@@ -65,7 +65,7 @@ export async function createFoodRequest(
 
   const cookIds = new Set(dishes.map((item) => item.dish.cookId));
   if (cookIds.size !== 1) {
-    return checkoutFailure("mixed_cooks", "A request can only include dishes from one cook.");
+    return checkoutFailure("mixed_cooks", "A request can only include dishes from one chef.");
   }
 
   const cookId = dishes[0]?.dish.cookId;
@@ -73,7 +73,7 @@ export async function createFoodRequest(
 
   const cook = await deps.catalogue.getCook(cookId);
   if (!cook?.active) {
-    return checkoutFailure("unavailable", "This cook is not accepting requests.", {
+    return checkoutFailure("unavailable", "This chef is not accepting requests.", {
       dishIds: dishes.map((item) => item.dish.id),
     });
   }
@@ -93,7 +93,7 @@ export async function createFoodRequest(
 
   const contact = await deps.contacts.getContact(cookId);
   if (!contact) {
-    return checkoutFailure("cook_unreachable", "This cook cannot receive WhatsApp requests.");
+    return checkoutFailure("cook_unreachable", "This chef cannot receive WhatsApp requests.");
   }
 
   const lines = dishes.map((item) => ({

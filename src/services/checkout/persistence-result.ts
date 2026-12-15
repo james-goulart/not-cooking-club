@@ -73,7 +73,7 @@ export function assertFoodRequestPersisted(payload: unknown, requestId: string):
   }
 
   if (record.code === "mixed_cooks") {
-    throw new CheckoutCommitError("mixed_cooks", "A request can only include dishes from one cook.");
+    throw new CheckoutCommitError("mixed_cooks", "A request can only include dishes from one chef.");
   }
 
   if (record.code === "idempotency_conflict") {
