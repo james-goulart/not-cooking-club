@@ -21,7 +21,9 @@ export interface CookMeta {
   storyPhotos: string[];
 }
 
-const photo = (file: string) => `/catalogue/${file}.webp`;
+// Production does not ship public/catalogue (see .dockerignore); photos live in the Supabase "catalogue" bucket.
+const STORAGE = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public` : "";
+const photo = (file: string) => `${STORAGE}/catalogue/${file}.webp`;
 
 export const COOK_META: Record<string, CookMeta> = {
   vita: {
