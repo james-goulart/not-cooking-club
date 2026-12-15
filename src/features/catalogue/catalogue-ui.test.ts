@@ -53,13 +53,13 @@ describe("catalogue home", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
       target: { value: "lasagna" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "All cooks" }), { target: { value: "cook_nonno" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "All chefs" }), { target: { value: "cook_nonno" } });
     expect(screen.getByRole("link", { name: "Lasagna Bolognese" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Classic kimchi" })).toBeNull();
-    fireEvent.change(screen.getByRole("combobox", { name: "All cooks" }), { target: { value: "vita" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "All chefs" }), { target: { value: "vita" } });
     expect(screen.getByRole("status").textContent).toContain("No dishes match");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "All cooks" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "All chefs" }), { target: { value: "" } });
     fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), { target: { value: "" } });
     expect(screen.getByText(`All dishes · ${onTheMenu.length}`)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Classic kimchi" })).toBeTruthy();
@@ -95,15 +95,15 @@ describe("catalogue home", () => {
       target: { value: "Involtini" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add Involtini di Pollo" }));
-    expect(screen.getByRole("heading", { name: "Trocar de cozinheiro?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Trocar de chef?" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(screen.queryByRole("heading", { name: "Trocar de cozinheiro?" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Trocar de chef?" })).toBeNull();
     expect(getCartSnapshot().cookId).toBe("keer");
 
     fireEvent.click(screen.getByRole("button", { name: "Add Involtini di Pollo" }));
     fireEvent.click(screen.getByRole("button", { name: "Substituir" }));
-    expect(screen.queryByRole("heading", { name: "Trocar de cozinheiro?" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Trocar de chef?" })).toBeNull();
     expect(getCartSnapshot().cookId).toBe("cook_nonno");
     expect(getCartSnapshot().lines.map((line) => line.dishId)).toEqual(["dish_involtini"]);
   });

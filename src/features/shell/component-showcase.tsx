@@ -37,7 +37,7 @@ export function ComponentShowcase() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-medium">Field</h2>
-        <Field label="Note for the cook" htmlFor={noteId} hint="Optional. 500 characters." error="This note is too long.">
+        <Field label="Note for the chef" htmlFor={noteId} hint="Optional. 500 characters." error="This note is too long.">
           <Input
             id={noteId}
             aria-invalid="true"
@@ -72,7 +72,7 @@ export function ComponentShowcase() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-medium">Empty, error, and loading</h2>
-        <EmptyState title="The basket is empty" description="Choose a cook and add a dish." />
+        <EmptyState title="The basket is empty" description="Choose a chef and add a dish." />
         <ErrorState
           title="The catalogue could not be loaded"
           description="Nothing was charged and no message was sent."
@@ -98,8 +98,8 @@ export function ComponentShowcase() {
         </Button>
         <ConfirmDialog
           open={dialogOpen}
-          title="Replace the cook in your basket?"
-          description="A basket holds one cook. Confirming clears the current dishes."
+          title="Replace the chef in your basket?"
+          description="A basket holds one chef. Confirming clears the current dishes."
           confirmLabel="Replace"
           cancelLabel="Keep"
           onConfirm={() => setDialogOpen(false)}

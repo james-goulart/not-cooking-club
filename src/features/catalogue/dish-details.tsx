@@ -26,9 +26,9 @@ export function DishDetails({
   dish: Dish;
   cook: CookPublic;
   sizes?: Dish[];
-  /** Other dishes, used for "More from this cook". */
+  /** Other dishes, used for "More from this chef". */
   dishes?: readonly Dish[];
-  /** When set, "More from this cook" opens dishes in place instead of navigating. */
+  /** When set, "More from this chef" opens dishes in place instead of navigating. */
   onOpenDish?: (dishId: string) => void;
 }) {
   const { locale } = useLocale();
@@ -102,7 +102,7 @@ export function DishDetails({
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-medium">{cook.displayName}</span>
-              <span className="text-xs text-muted-foreground">{locale === "pt" ? "Conheça o cozinheiro →" : "Meet the cook →"}</span>
+              <span className="text-xs text-muted-foreground">{locale === "pt" ? "Conheça o chef →" : "Meet the chef →"}</span>
             </span>
           </Link>
           <p className="text-sm leading-7 text-muted-foreground">{text(dish.description, locale)}</p>
@@ -220,7 +220,7 @@ export function DishDetails({
       </div>
       {more.length > 0 ? (
         <section className="mt-9">
-          <h2 className="mb-4 text-lg font-semibold">{locale === "pt" ? "Mais deste cozinheiro" : "More from this cook"}</h2>
+          <h2 className="mb-4 text-lg font-semibold">{locale === "pt" ? "Mais deste chef" : "More from this chef"}</h2>
           <ul className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-4 md:gap-5">
             {more.map(({ dish: item, sizes: itemSizes }) => {
               const itemMeta = MENU_META[item.id];
