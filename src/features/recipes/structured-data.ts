@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { organizationId } from "@/features/shell/site-schema";
 import type { Recipe } from "./types";
 
 export function recipePath(recipe: Recipe): string {
@@ -66,7 +67,7 @@ export function recipeJsonLd(recipe: Recipe, siteUrl: string): Record<string, un
         ...(recipe.glaze ? [`Glaze: ${recipe.glaze}`] : []),
       ],
       recipeInstructions: recipe.method.map((text, index) => ({ "@type": "HowToStep", position: index + 1, text })),
-      publisher: { "@type": "Organization", name: "Not Cooking Club", url: siteUrl },
+      publisher: { "@type": "Organization", "@id": organizationId(siteUrl), name: "Not Cooking Club", url: siteUrl },
     },
     ...(recipe.questions?.length
       ? [

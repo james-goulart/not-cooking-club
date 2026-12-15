@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import { CheckoutBar } from "@/features/cart";
 import { AnnouncementBar, AppProviders, SiteFooter, SiteHeader } from "@/features/shell";
+import { siteJsonLd } from "@/features/shell/site-schema";
+import { getSiteUrl } from "@/lib/env.public";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -11,6 +13,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "Not Cooking Club",
   description: "Let local chefs help with your holiday table. Orders until 27 December.",
 };
@@ -19,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body className="flex min-h-full max-w-full flex-col overflow-x-clip">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(getSiteUrl())).replace(/</g, "\\u003c") }} />
         <AppProviders>
           <AnnouncementBar />
           <SiteHeader />
