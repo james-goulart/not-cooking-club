@@ -29,6 +29,9 @@ export interface CookCopy extends Record<string, string> {
   noticeMany: string;
   lastDelivery: string;
   storyPhotoAlt: string;
+  previousPhoto: string;
+  nextPhoto: string;
+  photoOf: string;
 }
 
 export const cookMessages: Record<Locale, CookCopy> = {
@@ -61,6 +64,9 @@ export const cookMessages: Record<Locale, CookCopy> = {
     noticeMany: "Encomende com pelo menos {days} dias de antecedência",
     lastDelivery: "Última entrega: {date}",
     storyPhotoAlt: "Fotografia de {name}",
+    previousPhoto: "Foto anterior",
+    nextPhoto: "Foto seguinte",
+    photoOf: "Foto {n} de {total}",
   },
   en: {
     dishes: "What they cook",
@@ -91,5 +97,8 @@ export const cookMessages: Record<Locale, CookCopy> = {
     noticeMany: "Order at least {days} days ahead",
     lastDelivery: "Last delivery: {date}",
     storyPhotoAlt: "Photo from {name}",
+    previousPhoto: "Previous photo",
+    nextPhoto: "Next photo",
+    photoOf: "Photo {n} of {total}",
   },
 };
