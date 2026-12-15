@@ -461,7 +461,7 @@ const specs: Spec[] = [
       "Small shortbread shells baked in the shape of walnuts and sandwiched with dulce de leche. Oksana packs them in a gift box of at least 700 g.",
     priceEur: 50,
     servings: 8,
-    allergens: ["gluten", "eggs", "milk"],
+    allergens: ["gluten", "eggs", "milk", "nuts"],
     image: "oksana-oreshki",
     category: "desserts",
     dietary: ["vegetarian"],
@@ -477,7 +477,7 @@ const specs: Spec[] = [
       name: "Assorted macarons",
       description:
         "Almond macarons in mixed flavours, €3.80 each, from 12 pieces. Oksana usually has an assortment ready, so ask her which flavours are in the box this week.",
-      allergens: ["nuts", "eggs", "milk"],
+      allergens: ["gluten", "eggs", "milk", "nuts", "soy"],
       image: "oksana-macarons",
       category: "desserts",
       dietary: ["vegetarian"],
