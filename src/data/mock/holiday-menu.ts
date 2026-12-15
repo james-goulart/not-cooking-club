@@ -79,7 +79,7 @@ const specs: Spec[] = [
       cookId: "cook_nonno",
       name: "Lasagna Bolognese",
       description: "Beef and pork ragù layered with béchamel.",
-      image: "lasagna-bolognese",
+      image: "lasagna-bolognese-wide",
       category: "mains",
       unit: "box",
     },
@@ -112,7 +112,7 @@ const specs: Spec[] = [
       cookId: "cook_nonno",
       name: "Lasagna Pesto",
       description: "Lasagna layered with basil pesto.",
-      image: "lasagna-pesto",
+      image: "lasagna-pesto-wide",
       category: "mains",
       dietary: ["vegetarian"],
       unit: "box",
@@ -128,7 +128,7 @@ const specs: Spec[] = [
       cookId: "cook_nonno",
       name: "Parmigiana di Melanzane",
       description: "Fried aubergine baked with tomato and mozzarella.",
-      image: "parmigiana",
+      image: "parmigiana-wide",
       category: "mains",
       dietary: ["vegetarian"],
       unit: "box",
@@ -146,7 +146,7 @@ const specs: Spec[] = [
       cookId: "cook_nonno",
       name: "Polpette al sugo",
       description: "Beef and pork meatballs in tomato sauce.",
-      image: "polpette",
+      image: "polpette-wide",
       category: "mains",
       unit: "box",
     },
@@ -165,7 +165,7 @@ const specs: Spec[] = [
     description: "Chicken rolls with pancetta and scamorza.",
     priceEur: 45,
     servings: 4,
-    image: "involtini-pollo",
+    image: "involtini-pollo-wide",
     category: "mains",
     unit: "box",
     sizeLabel: "1.5 kg, serves 4–6",
@@ -269,7 +269,7 @@ const specs: Spec[] = [
     description: "Espresso and Marsala with mascarpone and savoiardi.",
     priceEur: 21,
     servings: 2,
-    image: "tiramisu",
+    image: "tiramisu-wide",
     category: "desserts",
     dietary: ["vegetarian"],
     unit: "box",
@@ -284,7 +284,7 @@ const specs: Spec[] = [
     description: "Mascarpone, decaffeinated coffee and savoiardi.",
     priceEur: 52,
     servings: 6,
-    image: "tiramisu-no-alcohol",
+    image: "tiramisu-no-alcohol-wide",
     category: "desserts",
     dietary: ["vegetarian"],
     unit: "box",
@@ -300,11 +300,10 @@ const specs: Spec[] = [
       "Green buckwheat loaf with flaxseed, pumpkin and sunflower seeds, psyllium husk and nutritional yeast. High in fibre and plant protein, with no added sugar.",
     priceEur: null,
     servings: 1,
-    image: "vita-buckwheat-bread",
+    image: "vita-buckwheat-bread-wide",
     category: "bread",
     dietary: ["gluten-free", "dairy-free", "vegetarian"],
     unit: "loaf",
-    photoPosition: "center bottom",
     group: "dish_buckwheat",
   },
   {
@@ -316,12 +315,11 @@ const specs: Spec[] = [
       "Red cabbage fermented the Georgian way in Kirill's kitchen. The price includes a €2 jar deposit, and you get the €2 back when you return the empty jar.",
     priceEur: 15,
     servings: 4,
-    image: "kirill-sauerkraut-v2",
+    image: "kirill-sauerkraut-wide",
     category: "preserves",
     dietary: ["vegetarian"],
     unit: "jar",
     sizeLabel: "900 g jar",
-    photoFit: "contain",
     group: "dish_sauerkraut",
   },
   {
@@ -333,12 +331,11 @@ const specs: Spec[] = [
       "Sweet peppers, tomatoes and onions, slowly cooked together. Eat it cold or warm, with eggs, potatoes or meat. The price includes a €2 jar deposit, and you get the €2 back when you return the empty jar.",
     priceEur: 15,
     servings: 4,
-    image: "kirill-lecho-v2",
+    image: "kirill-lecho-wide",
     category: "preserves",
     dietary: ["vegetarian"],
     unit: "jar",
     sizeLabel: "900 g jar",
-    photoFit: "contain",
     group: "dish_lecho",
   },
   {
@@ -349,12 +346,11 @@ const specs: Spec[] = [
     description: "Red caviar from the Finnish producer Disas, shipped to Lisbon for the holidays.",
     priceEur: 65,
     servings: 4,
-    image: "kirill-caviar",
+    image: "kirill-caviar-wide",
     category: "holiday",
     unit: "jar",
     sizeLabel: "400 g jar",
     badge: "holiday",
-    photoPosition: "center bottom",
     group: "dish_caviar",
   },
   {
@@ -365,13 +361,12 @@ const specs: Spec[] = [
     description: "Thick blackcurrant jam with juniper, rosemary and port wine. Good with blini, syrniki or bread and butter.",
     priceEur: 10,
     servings: 2,
-    image: "kirill-blackcurrant-jam-v2",
+    image: "kirill-blackcurrant-jam-wide",
     category: "preserves",
     dietary: ["vegetarian"],
     unit: "jar",
     sizeLabel: "300 g jar",
     badge: "new",
-    photoFit: "contain",
     group: "dish_blackcurrant_jam",
   },
   {
@@ -382,13 +377,12 @@ const specs: Spec[] = [
     description: "Thick sea buckthorn jam with cardamom and bourbon. Good with blini, syrniki or bread and butter.",
     priceEur: 10,
     servings: 2,
-    image: "kirill-sea-buckthorn-jam-v2",
+    image: "kirill-sea-buckthorn-jam-wide",
     category: "preserves",
     dietary: ["vegetarian"],
     unit: "jar",
     sizeLabel: "300 g jar",
     badge: "new",
-    photoFit: "contain",
     group: "dish_sea_buckthorn_jam",
   },
   {
@@ -399,12 +393,11 @@ const specs: Spec[] = [
     description: "Georgian sour plum sauce with herbs. Kirill calls it the Georgian chimichurri. Good with grilled meat, potatoes and fish.",
     priceEur: 12,
     servings: 2,
-    image: "kirill-tkemali-v2",
+    image: "kirill-tkemali-wide",
     category: "preserves",
     unit: "jar",
     sizeLabel: "300 g jar",
     badge: "new",
-    photoFit: "contain",
     group: "dish_tkemali",
   },
   ...sizes(
@@ -457,6 +450,43 @@ const specs: Spec[] = [
     [
       ["500", 15, 1, "0.5 kg"],
       ["1kg", 30, 2, "1 kg"],
+    ],
+  ),
+  {
+    id: "dish_oksana_oreshki",
+    slug: "walnut-cookies-oreshki",
+    cookId: "oksana",
+    name: "Walnut cookies (oreshki)",
+    description:
+      "Small shortbread shells baked in the shape of walnuts and sandwiched with dulce de leche. Oksana packs them in a gift box of at least 700 g.",
+    priceEur: 50,
+    servings: 8,
+    allergens: ["gluten", "eggs", "milk"],
+    image: "oksana-oreshki",
+    category: "desserts",
+    dietary: ["vegetarian"],
+    unit: "box",
+    sizeLabel: "700 g box",
+    badge: "new",
+    group: "dish_oksana_oreshki",
+  },
+  ...sizes(
+    "dish_oksana_macarons",
+    {
+      cookId: "oksana",
+      name: "Assorted macarons",
+      description:
+        "Almond macarons in mixed flavours, €3.80 each, from 12 pieces. Oksana usually has an assortment ready, so ask her which flavours are in the box this week.",
+      allergens: ["nuts", "eggs", "milk"],
+      image: "oksana-macarons",
+      category: "desserts",
+      dietary: ["vegetarian"],
+      unit: "box",
+      badge: "new",
+    },
+    [
+      ["12", 45.6, 4, "Box of 12"],
+      ["24", 91.2, 8, "Box of 24"],
     ],
   ),
   {
@@ -557,46 +587,23 @@ export function sizesFor(dishId: string, dishes: readonly Dish[]): Dish[] {
     .sort((left, right) => left.priceCents - right.priceCents);
 }
 
-export function cardSummary(sizes: readonly Dish[]): { priceLabel?: string; sizeLabel: string | null } {
+export function cardSummary(
+  sizes: readonly Dish[],
+  locale: "pt" | "en" = "en",
+): { priceLabel?: string; sizeLabel: string | null } {
   const priced = sizes.filter((item) => MENU_META[item.id]?.priced !== false);
-  if (priced.length === 0) return { priceLabel: "Price coming soon", sizeLabel: MENU_META[sizes[0]?.id]?.sizeLabel ?? null };
+  if (priced.length === 0) {
+    return { priceLabel: locale === "pt" ? "Preço em breve" : "Price coming soon", sizeLabel: MENU_META[sizes[0]?.id]?.sizeLabel ?? null };
+  }
   if (priced.length === 1) {
     return { sizeLabel: MENU_META[priced[0].id]?.sizeLabel ?? null };
   }
+  const lowest = Math.min(...priced.map((item) => item.priceCents)) / 100;
+  const price = `€${Number.isInteger(lowest) ? lowest.toFixed(0) : lowest.toFixed(2)}`;
   return {
-    priceLabel: priceRange(priced.map((item) => item.priceCents)),
-    sizeLabel: sizeRange(priced.map((item) => MENU_META[item.id]?.sizeLabel).filter((item): item is string => Boolean(item))),
+    priceLabel: locale === "pt" ? `Desde ${price}` : `From ${price}`,
+    sizeLabel: locale === "pt" ? `${priced.length} tamanhos` : `${priced.length} sizes`,
   };
-}
-
-function priceRange(cents: number[]): string {
-  const euros = cents.map((value) => value / 100);
-  const format = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
-  const first = euros[0];
-  const last = euros[euros.length - 1];
-  if (first === last) return `€${format(first)}`;
-  return `${format(first)}-${format(last)}€`;
-}
-
-function sizeRange(labels: string[]): string | null {
-  if (labels.length === 0) return null;
-  if (labels.length === 1) return labels[0];
-  const parts = labels.map((label) => {
-    const match = label.match(/^([\d.]+)\s*(kg|g)\b/i);
-    return match ? { amount: match[1], unit: match[2].toLowerCase() } : { raw: label.split(",")[0]?.trim() ?? label };
-  });
-  const first = parts[0];
-  const last = parts[parts.length - 1];
-  if (first.amount && last.amount && first.unit && last.unit) {
-    if (first.unit === last.unit) return `${first.amount}-${last.amount}${last.unit}`;
-    return `${first.amount}${first.unit}-${last.amount}${last.unit}`;
-  }
-  if (first.raw && last.raw && first.raw !== last.raw) {
-    const head = first.raw.replace(/\s*\S+$/, "");
-    if (head && last.raw.startsWith(`${head} `)) return `${first.raw}–${last.raw.slice(head.length + 1)}`;
-    return `${first.raw}–${last.raw}`;
-  }
-  return labels[0] ?? null;
 }
 
 export const HOLIDAY_COOKS: CookPublic[] = [
@@ -646,6 +653,18 @@ export const HOLIDAY_COOKS: CookPublic[] = [
     neighborhood: "Baixa",
     city: "Lisbon",
     imagePath: photo("anna-portrait"),
+    active: true,
+  },
+  {
+    id: "oksana",
+    slug: "oksana-vysotskaia",
+    displayName: "Oksana Vysotskaia",
+    bio: both(
+      "Macarons and walnut cookies from a pastry chef in Benfica, Lisbon. Oksana has always baked for her family and friends, and during the pandemic she started learning to make macarons. For 15 years she worked as a family photographer, and now she photographs food, her own desserts included. The move to Lisbon changed a lot in her life and led her to the work she does today. She loves colour and small details, and she wants her desserts to please the eye as much as the taste. Pick up your order in Benfica, or Oksana delivers across Lisbon.",
+    ),
+    neighborhood: "Benfica",
+    city: "Lisbon",
+    imagePath: photo("oksana-portrait"),
     active: true,
   },
   {

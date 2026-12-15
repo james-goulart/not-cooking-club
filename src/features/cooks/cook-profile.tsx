@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
+import { CalendarClock, CalendarX, ExternalLink, Info, MapPin, Truck } from "lucide-react";
 import type { CookPublic, Dish } from "@/domain";
 import { text } from "@/domain";
 import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
-import { MENU_META, cardSummary, externalOrderFor, menuCards } from "@/data/mock/holiday-menu";
+import { cookMetaFor, dateInWords, instagramHandle, shortCookName, storyParagraphs } from "@/data/mock/cook-meta";
+import { MENU_META, cardSummary, sizesFor, externalOrderFor, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
 import { catalogueMessages } from "@/features/catalogue/i18n";
-import { fill } from "@/features/catalogue/facts";
-import { FoodMedia } from "@/features/catalogue/food-media";
+import { displayImageSrc, fill } from "@/features/catalogue/facts";
+import { DishDetails } from "@/features/catalogue/dish-details";
+import { DishSheet, useDishSheet } from "@/features/catalogue/dish-sheet";
 import { offerDish } from "@/features/catalogue/offer-dish";
 import { useCart } from "@/features/cart";
 import { cookMessages } from "@/features/cooks/i18n";
@@ -36,51 +38,132 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
     });
   }, [cook.id, locale]);
 
+  const sheet = useDishSheet();
+  const sheetDish = sheet.openId ? dishes.find((item) => item.id === sheet.openId) : undefined;
+  const meta = cookMetaFor(cook.id);
+  const shortName = shortCookName(cook.displayName);
+  const portrait = displayImageSrc(cook.imagePath, "full");
+  const summary = meta?.summary ?? text(cook.bio, locale);
+  const paragraphs = storyParagraphs(meta?.story ?? null);
+  const storyPhotos = (meta?.storyPhotos ?? []).filter((src) => src !== cook.imagePath);
+  const groups: Array<{ category: MenuCategory | null; items: typeof menu }> = CATEGORY_ORDER.map(
+    (category): { category: MenuCategory | null; items: typeof menu } => ({
+      category,
+      items: menu.filter(({ dish }) => MENU_META[dish.id]?.category === category),
+    }),
+  )
+    .concat([
+      {
+        category: null,
+        items: menu.filter(({ dish }) => !MENU_META[dish.id]?.category),
+      },
+    ])
+    .filter((group) => group.items.length > 0);
+
   return (
-    <div className="flex min-w-0 flex-col gap-8">
-      <Link href="/" className="inline-flex min-h-tap items-center text-sm underline-offset-4 hover:underline">
-        {copy.back}
-      </Link>
-      <header className="flex flex-col gap-4">
-        <FoodMedia imagePath={cook.imagePath} title={cook.displayName} fixtureLabel={copy.fixture} />
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-medium tracking-tight text-balance">{cook.displayName}</h1>
-          <p className="max-w-2xl leading-relaxed">{text(cook.bio, locale)}</p>
+    <div className="flex min-w-0 flex-col py-2 pb-16 md:py-6">
+      <header className="grid gap-8 md:grid-cols-12 md:items-center md:gap-12">
+        <div className="flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-3xl bg-placeholder text-4xl font-semibold text-muted-foreground md:col-span-5 md:max-h-[560px]">
+          {portrait ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={portrait} alt={cook.displayName} decoding="async" fetchPriority="high" className="size-full object-cover" />
+          ) : (
+            <span aria-label={copy.fixture}>{cook.displayName.charAt(0)}</span>
+          )}
         </div>
-        {external ? (
-          <div className="flex flex-col gap-2">
+        <div className="min-w-0 md:col-span-7">
+          {meta ? <p className="text-sm text-muted-foreground">{meta.cuisine}</p> : null}
+          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-balance md:text-5xl">{cook.displayName}</h1>
+          <p className="mt-4 max-w-[680px] text-lg leading-8">{summary}</p>
+          <ul className="mt-6 rounded-2xl bg-card p-5 text-card-foreground">
+            {meta?.instagramUrl ? (
+              <Fact icon={<InstagramIcon />}>
+                <a href={meta.instagramUrl} target="_blank" rel="noreferrer" className="-my-2.5 inline-flex min-h-11 items-center hover:text-primary">
+                  {instagramHandle(meta.instagramUrl)}
+                </a>
+              </Fact>
+            ) : null}
+            {!external ? (
+              <Fact icon={<MapPin size={18} />}>{copy.pickupIn.replace("{area}", meta?.pickupArea ?? `${cook.neighborhood}, ${cook.city}`)}</Fact>
+            ) : null}
+            {meta ? (
+              <Fact icon={<Truck size={18} />}>
+                {meta.courier === "cook" ? copy.courierCook : meta.courier === "none" ? copy.courierNone : copy.courierCustomer}
+              </Fact>
+            ) : null}
+            {meta?.noticeDays ? (
+              <Fact icon={<CalendarClock size={18} />}>
+                {meta.noticeDays === 1 ? copy.noticeOne : copy.noticeMany.replace("{days}", String(meta.noticeDays))}
+              </Fact>
+            ) : null}
+            {meta?.lastDeliveryDate ? (
+              <Fact icon={<CalendarX size={18} />}>{copy.lastDelivery.replace("{date}", dateInWords(meta.lastDeliveryDate, locale))}</Fact>
+            ) : null}
+            {meta?.orderingNote ? <Fact icon={<Info size={18} />}>{meta.orderingNote}</Fact> : null}
+          </ul>
+          {external ? (
+            <div className="mt-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={external.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  {fill(dishCopy.orderOn, { site: external.site })}
+                  <ExternalLink size={16} aria-hidden="true" />
+                </a>
+                <a
+                  href="#dishes"
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-6 text-sm font-medium hover:border-primary hover:text-primary"
+                >
+                  {copy.seeTheDishes}
+                </a>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{fill(dishCopy.orderOffsite, { cook: shortName })}</p>
+            </div>
+          ) : (
             <a
-              href={external.url}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              href="#dishes"
+              className="mt-6 inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              {fill(dishCopy.orderOn, { site: external.site })}
-              <ExternalLink size={16} aria-hidden="true" />
+              {copy.seeTheDishes}
             </a>
-            <p className="text-xs text-muted-foreground">{fill(dishCopy.orderOffsite, { cook: cook.displayName.split(" · ")[0] })}</p>
-          </div>
-        ) : null}
-        <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-          <div className="flex flex-col gap-1">
-            <dt className="font-medium">{copy.serviceArea}</dt>
-            <dd>
-              {cook.neighborhood}, {cook.city}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="font-medium">{copy.fulfilment}</dt>
-            <dd className="text-muted-foreground">{copy.fulfilmentMissing}</dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="font-medium">{copy.minimum}</dt>
-            <dd className="text-muted-foreground">{copy.minimumMissing}</dd>
-          </div>
-        </dl>
+          )}
+        </div>
       </header>
-      <section className="flex flex-col gap-3" aria-labelledby="cook-menu">
-        <h2 id="cook-menu" className="text-xl font-medium tracking-tight">
-          {copy.dishes}
+      {paragraphs.length > 0 ? (
+        <section className="mt-10 md:mt-16" aria-labelledby="cook-story">
+          <h2 id="cook-story" className="text-2xl font-semibold tracking-tight">
+            {copy.story}
+          </h2>
+          <div className="mt-6 grid gap-8 md:grid-cols-12 md:gap-12">
+            <div className={`max-w-[680px] space-y-5 text-[17px] leading-[1.7] ${storyPhotos.length ? "md:col-span-7" : "md:col-span-12"}`}>
+              {paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+            {storyPhotos.length > 0 ? (
+              <div className="grid grid-cols-2 gap-4 self-start md:sticky md:top-24 md:col-span-5 md:grid-cols-1">
+                {storyPhotos.map((src) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={src}
+                    src={src}
+                    alt={copy.storyPhotoAlt.replace("{name}", shortName)}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[4/5] w-full rounded-3xl bg-placeholder object-cover"
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+      <section id="dishes" className="mt-10 flex scroll-mt-24 flex-col gap-3 md:mt-16" aria-labelledby="cook-menu">
+        <h2 id="cook-menu" className="text-2xl font-semibold tracking-tight">
+          {copy.dishesBy.replace("{name}", shortName)}
         </h2>
         {notice ? (
           <p className="text-sm" aria-live="polite">
@@ -90,43 +173,131 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
         {menu.length === 0 ? (
           <p className="rounded-xl border bg-card p-4 text-sm text-card-foreground">{copy.menuEmpty}</p>
         ) : (
-          <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
-            {menu.map(({ dish, sizes }) => {
-              const meta = MENU_META[dish.id];
-              const several = sizes.length > 1;
-              const name = text(dish.name, locale);
-              const summary = cardSummary(sizes);
-              return (
-              <li key={meta?.group ?? dish.id} className="h-full min-w-0">
-                <DishCard
-                  dish={dish}
-                  locale={locale}
-                  href={`/dishes/${dish.id}`}
-                  addLabel={several ? `Choose a size for ${name}` : dishCopy.add}
-                  unavailableLabel={dishCopy.unavailable}
-                  priceLabel={summary.priceLabel ?? (meta && !meta.priced ? (locale === "pt" ? "Preço em breve" : "Price coming soon") : undefined)}
-                  sizeLabel={summary.sizeLabel}
-                  chooseSizeHref={several && !external ? `/dishes/${dish.id}` : undefined}
-                  externalHref={external?.url}
-                  externalLabel={external ? fill(dishCopy.orderOn, { site: external.site }) : undefined}
-                  onAdd={
-                    !several && !external && dish.available
-                      ? () => {
-                          const result = offerDish(dish, addDish);
-                          if (result?.status === "added") setNotice(dishCopy.added);
-                          if (result?.status === "cart_full") {
-                            setNotice(fill(dishCopy.cartFull, { max: result.maxLines }));
-                          }
+          groups.map((group) => (
+            <div key={group.category ?? "other"} className="mt-3 md:mt-5">
+              {group.category ? <h3 className="mb-4 text-sm font-medium text-muted-foreground">{CATEGORY_LABELS[locale][group.category]}</h3> : null}
+              <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {group.items.map(({ dish, sizes }) => {
+                  const meta = MENU_META[dish.id];
+                  const several = sizes.length > 1;
+                  const name = text(dish.name, locale);
+                  const summary = cardSummary(sizes, locale);
+                  return (
+                    <li key={meta?.group ?? dish.id} className="h-full min-w-0">
+                      <DishCard
+                        dish={dish}
+                        locale={locale}
+                        href={`/dishes/${dish.id}`}
+                        addLabel={several ? `Choose a size for ${name}` : dishCopy.add}
+                        unavailableLabel={dishCopy.unavailable}
+                        priceLabel={summary.priceLabel ?? (meta && !meta.priced ? (locale === "pt" ? "Preço em breve" : "Price coming soon") : undefined)}
+                        sizeLabel={summary.sizeLabel}
+                        chooseSizeHref={several && !external ? `/dishes/${dish.id}` : undefined}
+                        externalHref={external?.url}
+                        externalLabel={external ? fill(dishCopy.orderOn, { site: external.site }) : undefined}
+                        externalNote={external ? fill(dishCopy.orderOffsite, { cook: shortName }) : undefined}
+                        cookName={cook.displayName}
+                        cookHref={`/cooks/${cook.id}`}
+                        tag={
+                          meta?.badge === "holiday"
+                            ? locale === "pt"
+                              ? "Festa"
+                              : "Holiday"
+                            : meta?.badge === "new"
+                              ? locale === "pt"
+                                ? "Novo"
+                                : "New"
+                              : meta?.dietary[0]
+                                ? (DIET_LABELS[locale][meta.dietary[0]] ?? null)
+                                : null
                         }
-                      : undefined
-                  }
-                />
-              </li>
-              );
-            })}
-          </ul>
+                        onOpen={() => sheet.open(dish.id)}
+                        photoFit={meta?.photoFit}
+                        photoPosition={meta?.photoPosition}
+                        onAdd={
+                          !several && !external && dish.available
+                            ? () => {
+                                const result = offerDish(dish, addDish);
+                                if (result?.status === "added") setNotice(dishCopy.added);
+                                if (result?.status === "cart_full") {
+                                  setNotice(
+                                    fill(dishCopy.cartFull, {
+                                      max: result.maxLines,
+                                    }),
+                                  );
+                                }
+                              }
+                            : undefined
+                        }
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
         )}
       </section>
+      {sheetDish ? (
+        <DishSheet title={text(sheetDish.name, locale)} onClose={sheet.close}>
+          <DishDetails key={sheetDish.id} dish={sheetDish} cook={cook} sizes={sizesFor(sheetDish.id, dishes)} dishes={dishes} onOpenDish={sheet.open} />
+        </DishSheet>
+      ) : null}
     </div>
   );
 }
+
+const CATEGORY_ORDER: MenuCategory[] = ["holiday", "bread", "mains", "desserts", "preserves", "frozen"];
+
+const CATEGORY_LABELS: Record<"pt" | "en", Record<MenuCategory, string>> = {
+  en: {
+    holiday: "Holiday table",
+    bread: "Bread and baking",
+    mains: "Mains",
+    desserts: "Desserts",
+    preserves: "Preserves and ferments",
+    frozen: "Frozen and ready to cook",
+  },
+  pt: {
+    holiday: "Mesa de festa",
+    bread: "Pão e padaria",
+    mains: "Pratos principais",
+    desserts: "Sobremesas",
+    preserves: "Conservas e fermentados",
+    frozen: "Congelados e prontos a cozinhar",
+  },
+};
+
+function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 py-2 text-sm leading-6">
+      <span className="mt-0.5 text-muted-foreground" aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0">{children}</span>
+    </li>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="2" width="20" height="20" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+const DIET_LABELS: Record<"pt" | "en", Record<string, string>> = {
+  en: {
+    "gluten-free": "Gluten-free",
+    "dairy-free": "Dairy-free",
+    vegetarian: "Vegetarian",
+  },
+  pt: {
+    "gluten-free": "Sem glúten",
+    "dairy-free": "Sem lactose",
+    vegetarian: "Vegetariano",
+  },
+};

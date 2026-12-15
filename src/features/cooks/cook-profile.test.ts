@@ -39,10 +39,11 @@ describe("cook profile", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Vita Gnevko" })).toBeTruthy();
-    expect(screen.getByText(marta.bio.pt)).toBeTruthy();
-    expect(screen.getByText("Cascais, Cascais")).toBeTruthy();
-    expect(screen.getByText(cookMessages.pt.fulfilmentMissing)).toBeTruthy();
-    expect(screen.getByText(cookMessages.pt.minimumMissing)).toBeTruthy();
+    expect(screen.getByText("Private chef cooking gluten-free and dairy-free food from whole ingredients")).toBeTruthy();
+    expect(screen.getByText("Gluten-free and dairy-free")).toBeTruthy();
+    expect(screen.getByText(cookMessages.pt.pickupIn.replace("{area}", "Cascais"))).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: cookMessages.pt.story })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: cookMessages.pt.dishesBy.replace("{name}", "Vita") })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Vita Gnevko" })).toBeTruthy();
     expect(screen.queryByText(cookMessages.pt.fixture)).toBeNull();
     expect(screen.queryByText(other.name.pt)).toBeNull();

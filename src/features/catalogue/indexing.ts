@@ -5,11 +5,7 @@ export function isUsingMockCatalogue(adapter: CatalogueAdapter, mock: CatalogueA
   return adapter === mock;
 }
 
-export function shouldIndexCataloguePage(input: {
-  appEnv: string | undefined;
-  usingMockCatalogue: boolean;
-  dishAvailable?: boolean;
-}): boolean {
+export function shouldIndexCataloguePage(input: { appEnv: string | undefined; usingMockCatalogue: boolean; dishAvailable?: boolean }): boolean {
   if (input.dishAvailable === false) return false;
   if (input.usingMockCatalogue) return false;
   return input.appEnv === "production";
@@ -55,6 +51,8 @@ export function dishMetadata(input: {
   siteUrl: string;
   appEnv: string | undefined;
   usingMockCatalogue: boolean;
+  /** Size variants point at the main dish of their group, so one URL per dish gets indexed. */
+  canonicalDishId?: string;
 }): Metadata {
   const title = `${input.dish.name.pt} · ${input.cook.displayName}`;
   const description = input.dish.description.pt.trim() || input.dish.name.pt;
@@ -63,7 +61,7 @@ export function dishMetadata(input: {
     usingMockCatalogue: input.usingMockCatalogue,
     dishAvailable: input.dish.available,
   });
-  const canonical = canonicalUrl(input.siteUrl, `/dishes/${input.dish.id}`);
+  const canonical = canonicalUrl(input.siteUrl, `/dishes/${input.canonicalDishId ?? input.dish.id}`);
   return {
     title,
     description,
@@ -79,12 +77,7 @@ export function dishMetadata(input: {
   };
 }
 
-export function cookMetadata(input: {
-  cook: CookPublic;
-  siteUrl: string;
-  appEnv: string | undefined;
-  usingMockCatalogue: boolean;
-}): Metadata {
+export function cookMetadata(input: { cook: CookPublic; siteUrl: string; appEnv: string | undefined; usingMockCatalogue: boolean }): Metadata {
   const title = `${input.cook.displayName} · ${input.cook.neighborhood}`;
   const description = input.cook.bio.pt.trim() || input.cook.displayName;
   const index = shouldIndexCataloguePage({

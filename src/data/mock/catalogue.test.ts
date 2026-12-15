@@ -6,8 +6,8 @@ import { offerDish } from "@/features/catalogue/offer-dish";
 import { mockCatalogueAdapter } from "@/services/catalogue/mock-catalogue-adapter";
 
 describe("mock catalogue", () => {
-  it("has the five holiday cooks and a dish for each of them", () => {
-    expect(MOCK_COOKS.map((cook) => cook.id)).toEqual(["vita", "keer", "cook_nonno", "anna", "farm_to_home"]);
+  it("has the six holiday cooks and a dish for each of them", () => {
+    expect(MOCK_COOKS.map((cook) => cook.id)).toEqual(["vita", "keer", "cook_nonno", "anna", "oksana", "farm_to_home"]);
     expect(MOCK_DISHES.length).toBeGreaterThan(10);
     for (const cook of MOCK_COOKS) {
       expect(MOCK_DISHES.some((dish) => dish.cookId === cook.id)).toBe(true);
@@ -33,7 +33,8 @@ describe("mock catalogue", () => {
   it("summarises multi-size cards as a range", () => {
     const kimchi = menuCards(MOCK_DISHES).find((card) => card.dish.id.startsWith("dish_kimchi") && card.dish.name.en === "Classic kimchi");
     expect(kimchi).toBeTruthy();
-    expect(cardSummary(kimchi!.sizes)).toEqual({ priceLabel: "15-75€", sizeLabel: "0.5-3kg" });
+    expect(cardSummary(kimchi!.sizes)).toEqual({ priceLabel: "From €15", sizeLabel: "3 sizes" });
+    expect(cardSummary(kimchi!.sizes, "pt")).toEqual({ priceLabel: "Desde €15", sizeLabel: "3 tamanhos" });
   });
 
   it("sends Farm to Home orders to their own shop and keeps them out of the cart", () => {
@@ -51,8 +52,8 @@ describe("mock catalogue", () => {
     expect(added).toBe(false);
   });
 
-  it("collapses people-count sizes into one range", () => {
+  it("shows the lowest price and the number of sizes", () => {
     const box = menuCards(MOCK_DISHES).find((card) => card.dish.cookId === "farm_to_home" && card.sizes.length > 1);
-    expect(cardSummary(box!.sizes)).toEqual({ priceLabel: "99-169€", sizeLabel: "Serves 2–4" });
+    expect(cardSummary(box!.sizes)).toEqual({ priceLabel: "From €99", sizeLabel: "2 sizes" });
   });
 });

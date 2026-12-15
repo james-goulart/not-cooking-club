@@ -7,7 +7,9 @@ import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
 import { browseDishes, initialBrowseState, type BrowseState } from "@/features/catalogue/browse";
 import { CatalogHero } from "@/features/catalogue/catalog-hero";
-import { MENU_META, cardSummary, externalOrderFor, menuCards, type MenuCategory } from "@/data/mock/holiday-menu";
+import { MENU_META, cardSummary, externalOrderFor, menuCards, sizesFor, type MenuCategory } from "@/data/mock/holiday-menu";
+import { DishDetails } from "@/features/catalogue/dish-details";
+import { DishSheet, useDishSheet } from "@/features/catalogue/dish-sheet";
 import { fill } from "@/features/catalogue/facts";
 import { catalogueMessages } from "@/features/catalogue/i18n";
 import { offerDish } from "@/features/catalogue/offer-dish";
@@ -23,6 +25,9 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
   const [diet, setDiet] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const trackedLocale = useRef<string | null>(null);
+  const sheet = useDishSheet();
+  const sheetDish = sheet.openId ? dishes.find((item) => item.id === sheet.openId) : undefined;
+  const sheetCook = sheetDish ? cooks.find((item) => item.id === sheetDish.cookId) : undefined;
 
   useEffect(() => {
     if (trackedLocale.current === locale) return;
@@ -73,14 +78,24 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
               aria-label="Search dishes"
               placeholder="Search dishes"
               value={state.query}
-              onChange={(event) => setState((current) => ({ ...current, query: event.target.value }))}
+              onChange={(event) =>
+                setState((current) => ({
+                  ...current,
+                  query: event.target.value,
+                }))
+              }
               className="min-h-11 w-full min-w-0 bg-transparent text-sm outline-hidden"
             />
           </label>
           <select
             aria-label="All cooks"
             value={state.cookId ?? ""}
-            onChange={(event) => setState((current) => ({ ...current, cookId: event.target.value || null }))}
+            onChange={(event) =>
+              setState((current) => ({
+                ...current,
+                cookId: event.target.value || null,
+              }))
+            }
             className="min-h-11 w-32 rounded-full bg-card px-4 text-xs md:w-52"
           >
             <option value="">All cooks</option>
@@ -149,13 +164,28 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
                   chooseSizeHref={several && !external ? `/dishes/${dish.id}` : undefined}
                   externalHref={external?.url}
                   externalLabel={external ? fill(copy.orderOn, { site: external.site }) : undefined}
+                  externalNote={
+                    external && cook
+                      ? fill(copy.orderOffsite, {
+                          cook: cook.displayName.split(" · ")[0],
+                        })
+                      : undefined
+                  }
+                  photoFit={meta?.photoFit}
+                  photoPosition={meta?.photoPosition}
                   onAdd={!several && !external && dish.available ? () => onAdd(dish) : undefined}
+                  onOpen={() => sheet.open(dish.id)}
                 />
               </li>
             );
           })}
         </ul>
       )}
+      {sheetDish && sheetCook ? (
+        <DishSheet title={sheetDish.name.en} onClose={sheet.close}>
+          <DishDetails key={sheetDish.id} dish={sheetDish} cook={sheetCook} sizes={sizesFor(sheetDish.id, dishes)} dishes={dishes} onOpenDish={sheet.open} />
+        </DishSheet>
+      ) : null}
     </div>
   );
 }
@@ -217,4 +247,3 @@ function noticeFor(result: AddDishResult | null, added: string, cartFull: string
   if (result.status === "cart_full") return fill(cartFull, { max: result.maxLines });
   return null;
 }
-

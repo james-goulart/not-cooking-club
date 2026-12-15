@@ -2,37 +2,59 @@
 
 import Link from "next/link";
 import type { CookPublic, Dish } from "@/domain";
-import { CookCard } from "@/components";
+import { text } from "@/domain";
+import { cookMetaFor, shortCookName } from "@/data/mock/cook-meta";
+import { displayImageSrc } from "@/features/catalogue/facts";
+import { cookMessages } from "@/features/cooks/i18n";
 import { useLocale } from "@/features/i18n";
 
-export function CookDirectory({ cooks, dishes }: { cooks: CookPublic[]; dishes: Dish[] }) {
+export function CookDirectory({ cooks }: { cooks: CookPublic[]; dishes?: Dish[] }) {
   const { locale } = useLocale();
+  const copy = cookMessages[locale];
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-4xl font-semibold tracking-tight">{locale === "pt" ? "Cozinheiros" : "Cooks"}</h1>
-        <p className="text-muted-foreground">
-          {locale === "pt"
-            ? "Quatro cozinhas à volta de Lisboa. Cada uma trata da sua comida e dos seus alergénios."
-            : "Four kitchens around Lisbon. Each cook is responsible for their own food and allergens."}
-        </p>
-      </header>
-      <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {cooks.map((cook) => {
-          const count = dishes.filter((dish) => dish.cookId === cook.id).length;
-          return (
-            <li key={cook.id} className="flex flex-col gap-2">
-              <CookCard cook={cook} locale={locale} href={`/cooks/${cook.id}`} />
-              <p className="text-sm text-muted-foreground">
-                {count} {locale === "pt" ? "pratos" : "dishes"}
-              </p>
-              <Link href={`/cooks/${cook.id}`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
-                {locale === "pt" ? "Ver o menu" : "See the menu"}
-              </Link>
-            </li>
-          );
-        })}
+    <div className="py-2 pb-16 md:py-6">
+      <h1 className="mb-8 text-3xl font-semibold tracking-tight md:text-4xl">{copy.meetTitle}</h1>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+        {cooks.map((cook) => (
+          <li key={cook.id} className="h-full">
+            <DirectoryCard cook={cook} locale={locale} />
+          </li>
+        ))}
       </ul>
     </div>
+  );
+}
+
+function DirectoryCard({ cook, locale }: { cook: CookPublic; locale: "pt" | "en" }) {
+  const copy = cookMessages[locale];
+  const meta = cookMetaFor(cook.id);
+  const href = `/cooks/${cook.id}`;
+  const src = displayImageSrc(cook.imagePath, "card");
+  const summary = meta?.summary ?? text(cook.bio, locale);
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-card text-card-foreground">
+      <Link href={href} className="block" tabIndex={-1} aria-hidden="true">
+        <div className="flex aspect-[4/5] w-full items-center justify-center overflow-hidden bg-placeholder text-4xl font-semibold text-muted-foreground">
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          ) : (
+            cook.displayName.charAt(0)
+          )}
+        </div>
+      </Link>
+      <div className="flex flex-1 flex-col p-5">
+        <h2 className="text-base font-semibold leading-6">
+          <Link href={href} className="hover:text-primary">
+            {cook.displayName}
+          </Link>
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">{meta?.cuisine ?? `${cook.neighborhood}, ${cook.city}`}</p>
+        <p className="mt-3 line-clamp-3 text-sm leading-6">{summary}</p>
+        <Link href={href} className="mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium text-primary">
+          {copy.seeDishes.replace("{name}", shortCookName(cook.displayName))} →
+        </Link>
+      </div>
+    </article>
   );
 }

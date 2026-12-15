@@ -46,8 +46,8 @@ describe("catalogue home", () => {
     expect(screen.getByText(`All dishes · ${onTheMenu.length}`)).toBeTruthy();
     const lasagna = screen.getByRole("heading", { name: "Lasagna Bolognese" }).closest("article");
     expect(lasagna).toBeTruthy();
-    expect(within(lasagna as HTMLElement).getByText("800g-2kg")).toBeTruthy();
-    expect(within(lasagna as HTMLElement).getByText("18-55€")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByText("4 sizes")).toBeTruthy();
+    expect(within(lasagna as HTMLElement).getByText("From €18")).toBeTruthy();
     expect(within(lasagna as HTMLElement).getByRole("link", { name: "Choose a size for Lasagna Bolognese" })).toBeTruthy();
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
@@ -126,17 +126,18 @@ describe("dish detail", () => {
     cleanup();
   });
 
-  it("shows price, portion, missing ingredients, and supplied allergens", () => {
+  it("shows price, sizes, allergens and the way back to the catalog", () => {
     const lasagna = dishes.find((dish) => dish.id === "dish_lasagna_bolognese");
     const nonno = cooks.find((cook) => cook.id === "cook_nonno");
     if (!lasagna || !nonno) throw new Error("missing fixture");
-    render(tree(createElement(DishDetail, { dish: lasagna, cook: nonno })));
+    const sizes = dishes.filter((dish) => dish.id.startsWith("dish_lasagna_bolognese"));
+    render(tree(createElement(DishDetail, { dish: lasagna, cook: nonno, sizes })));
     expect(screen.getByRole("heading", { level: 1, name: "Lasagna Bolognese" })).toBeTruthy();
     expect(document.body.textContent?.replace(/\s/g, " ")).toContain(formatCents(lasagna.priceCents, "pt").replace(/\s/g, " "));
-    expect(screen.getByText("Prato para partilhar, 2 porções")).toBeTruthy();
-    expect(screen.getByText(catalogueMessages.pt.ingredientsMissing)).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Escolha um tamanho" })).toBeTruthy();
     expect(screen.getByText(catalogueMessages.pt.allergensMissing)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Mr. Nonno" }).getAttribute("href")).toBe("/cooks/cook_nonno");
+    expect(screen.getByRole("link", { name: /Mr\. Nonno/ }).getAttribute("href")).toBe("/cooks/cook_nonno");
+    expect(screen.getByRole("link", { name: /Voltar ao catálogo/ }).getAttribute("href")).toBe("/");
   });
 
   it("does not add a dish that is unavailable", () => {
@@ -144,8 +145,7 @@ describe("dish detail", () => {
     const vita = cooks.find((cook) => cook.id === "vita");
     if (!bread || !vita) throw new Error("missing fixture");
     render(tree(createElement(DishDetail, { dish: bread, cook: vita })));
-    expect(screen.queryByRole("button", { name: "Adicionar" })).toBeNull();
-    expect(screen.getByText("Esgotado")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Adicionar ao carrinho/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Preço em breve")).toBeTruthy();
   });
 
@@ -155,6 +155,6 @@ describe("dish detail", () => {
     if (!lasagna || !nonno) throw new Error("missing fixture");
     render(tree(createElement(DishDetail, { dish: lasagna, cook: nonno })));
     expect(screen.getByText(catalogueMessages.pt.allergensMissing)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Adicionar" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Adicionar ao carrinho/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
