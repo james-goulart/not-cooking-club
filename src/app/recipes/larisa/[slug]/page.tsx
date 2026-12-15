@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { RECIPES, RecipePage, getRecipe, recipeJsonLd, recipeMetadata } from "@/features/recipes";
+import { RECIPES, RecipePage, getRecipe, recipeJsonLd, recipeMetadata, relatedCards } from "@/features/recipes";
 import { getSiteUrl } from "@/lib/env.public";
 
 export const dynamicParams = false;
@@ -20,5 +20,5 @@ export default async function LarisaRecipePage({ params }: PageProps<"/recipes/l
   const { slug } = await params;
   const recipe = getRecipe("larisa", slug);
   if (!recipe) notFound();
-  return <RecipePage recipe={recipe} jsonLd={recipeJsonLd(recipe, getSiteUrl())} />;
+  return <RecipePage recipe={recipe} jsonLd={recipeJsonLd(recipe, getSiteUrl())} related={relatedCards(recipe, RECIPES)} />;
 }

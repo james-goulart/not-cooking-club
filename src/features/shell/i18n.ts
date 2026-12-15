@@ -6,6 +6,7 @@ export interface ShellCopy {
   food: string;
   cooks: string;
   how: string;
+  recipes: string;
   announcement: string;
   footerResponsibility: string;
   cart: string;
@@ -33,6 +34,7 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     food: "Catálogo",
     cooks: "Cozinheiros",
     how: "Como funciona",
+    recipes: "Receitas",
     announcement: "Encomendas de Natal abertas até 27 de dezembro · Pagas diretamente ao cozinheiro",
     footerResponsibility: "Cada cozinheiro é responsável pela sua comida, ingredientes e informação de alergénios.",
     cart: "Carrinho",
@@ -58,6 +60,7 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     food: "Catalog",
     cooks: "Cooks",
     how: "How it works",
+    recipes: "Recipes",
     announcement: "Holiday orders open until 27 December · You pay the cook directly",
     footerResponsibility: "Each cook is responsible for their own food, ingredients and allergen information.",
     cart: "Cart",
