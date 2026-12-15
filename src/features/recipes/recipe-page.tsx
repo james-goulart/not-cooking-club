@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { Card, type CatalogCard } from "./catalog-grid";
 import type { Recipe, RecipeImage } from "./types";
 
 const eyebrow = "text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground";
@@ -23,7 +24,18 @@ function Photo({ image, className = "", imgClassName = "rounded-2xl" }: { image:
   return (
     <figure className={`flex flex-col gap-2 ${className}`}>
       <img src={image.src} alt={image.alt} width={image.width} height={image.height} className={`h-auto w-full object-cover ${imgClassName}`} />
-      <figcaption className="text-sm text-muted-foreground">{image.caption}</figcaption>
+      <figcaption className="text-sm text-muted-foreground">
+        {image.credit ? (
+          <>
+            Photo{image.credit.name ? ` by ${image.credit.name}` : ""} on{" "}
+            <a href={image.credit.url} className="underline underline-offset-4 hover:text-foreground" rel="noopener" target="_blank">
+              {image.credit.site}
+            </a>
+          </>
+        ) : (
+          image.caption
+        )}
+      </figcaption>
     </figure>
   );
 }
@@ -31,7 +43,7 @@ function Photo({ image, className = "", imgClassName = "rounded-2xl" }: { image:
 function Facts({ recipe }: { recipe: Recipe }) {
   return (
     <dl className="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-4 md:gap-0">
-      {recipe.facts.map((fact) => (
+      {(recipe.facts ?? []).map((fact) => (
         <div key={fact.label} className="border-t border-foreground/10 pt-4 md:border-l md:border-t-0 md:px-6 md:pt-0 md:first:border-l-0 md:first:pl-0 md:last:pr-0">
           <dt className="text-sm font-semibold">{fact.label}</dt>
           <dd className="mt-2 text-sm leading-6 text-muted-foreground">{fact.value}</dd>
@@ -47,7 +59,7 @@ function IngredientList({ items }: { items: Recipe["ingredients"] }) {
       {items.map((ingredient) => (
         <li key={ingredient.item} className="flex items-baseline justify-between gap-4 border-b border-foreground/10 py-3.5 text-[15px] leading-6 last:border-b-0">
           <span>{ingredient.item}</span>
-          <span className="shrink-0 text-right font-semibold tabular-nums">{ingredient.amount}</span>
+          {ingredient.amount ? <span className="shrink-0 text-right font-semibold tabular-nums">{ingredient.amount}</span> : null}
         </li>
       ))}
     </ul>
@@ -99,7 +111,22 @@ function Method({ recipe }: { recipe: Recipe }) {
   );
 }
 
+function Tips({ recipe }: { recipe: Recipe }) {
+  if (!recipe.tips?.length) return null;
+  return (
+    <section aria-labelledby="tips" className="flex flex-col gap-5">
+      <h2 id="tips" className="text-2xl font-semibold tracking-tight">What my mom says</h2>
+      <ul className="flex flex-col gap-3 border-l-4 border-primary pl-5">
+        {recipe.tips.map((tip) => (
+          <li key={tip} className="text-[17px] leading-8">{tip}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Questions({ recipe }: { recipe: Recipe }) {
+  if (!recipe.questions?.length) return null;
   return (
     <section aria-labelledby="questions" className="flex flex-col gap-7">
       <h2 id="questions" className={sectionTitle}>Asked in the kitchen</h2>
@@ -120,38 +147,50 @@ function Questions({ recipe }: { recipe: Recipe }) {
   );
 }
 
-export function RecipePage({ recipe, jsonLd }: { recipe: Recipe; jsonLd: Record<string, unknown>[] }) {
+export function RecipePage({ recipe, jsonLd, related = [] }: { recipe: Recipe; jsonLd: Record<string, unknown>[]; related?: CatalogCard[] }) {
   return (
     <article lang="en" className="mx-auto flex w-full max-w-4xl flex-col gap-12 py-4 sm:gap-16">
       <JsonLd data={jsonLd} />
 
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-10">
         <header className="flex flex-col gap-4">
-          <p className={eyebrow}>Family recipes · {recipe.cook}</p>
+          <p className={eyebrow}>
+            <a href="/recipes" className="hover:text-foreground">Recipes</a> · {recipe.cook}
+          </p>
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{recipe.title}</h1>
           <Byline recipe={recipe} />
           <p className="text-lg leading-relaxed sm:text-xl">{recipe.summary}</p>
           <a href="#recipe" className="w-fit text-sm font-medium text-primary underline underline-offset-4">Jump to the recipe</a>
         </header>
-        <Photo image={recipe.hero} imgClassName="aspect-[4/3] rounded-2xl" />
-        <div className="flex flex-col gap-4 text-base leading-relaxed sm:text-[17px]">
-          {recipe.story.map((paragraph) => (
-            <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-          ))}
-        </div>
-        <figure className="flex flex-col gap-3 border-l-4 border-primary pl-5">
-          <blockquote className="text-lg leading-relaxed">“{recipe.quote.text}”</blockquote>
-          <figcaption className="text-sm text-muted-foreground">{recipe.quote.source}</figcaption>
-        </figure>
+        {recipe.hero ? <Photo image={recipe.hero} imgClassName="aspect-[4/3] rounded-2xl" /> : null}
+        {recipe.story?.length ? (
+          <div className="flex flex-col gap-4 text-base leading-relaxed sm:text-[17px]">
+            {recipe.story.map((paragraph) => (
+              <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+            ))}
+          </div>
+        ) : null}
+        {recipe.quote ? (
+          <figure className="flex flex-col gap-3 border-l-4 border-primary pl-5">
+            <blockquote className="text-lg leading-relaxed">“{recipe.quote.text}”</blockquote>
+            <figcaption className="text-sm text-muted-foreground">{recipe.quote.source}</figcaption>
+          </figure>
+        ) : null}
       </div>
 
       <div id="recipe" className={`${sheet} flex scroll-mt-24 flex-col gap-10 p-6 sm:gap-12 sm:p-10 lg:p-14`}>
-        <Facts recipe={recipe} />
-        <hr className="border-foreground/10" />
+        {recipe.facts?.length ? (
+          <>
+            <Facts recipe={recipe} />
+            <hr className="border-foreground/10" />
+          </>
+        ) : null}
         <Ingredients recipe={recipe} />
         <hr className="border-foreground/10" />
         <Method recipe={recipe} />
       </div>
+
+      <Tips recipe={recipe} />
 
       <Questions recipe={recipe} />
 
@@ -159,6 +198,20 @@ export function RecipePage({ recipe, jsonLd }: { recipe: Recipe; jsonLd: Record<
         <section aria-labelledby="notebook" className="flex flex-col gap-5">
           <h2 id="notebook" className="text-2xl font-semibold tracking-tight">From her notebook</h2>
           <Photo image={recipe.notebook} className="max-w-xs" imgClassName={sheet} />
+        </section>
+      ) : null}
+
+      {related.length ? (
+        <section aria-labelledby="more-recipes" className="flex flex-col gap-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="more-recipes" className="text-2xl font-semibold tracking-tight">More recipes</h2>
+            <a href="/recipes" className="text-sm font-medium text-primary underline underline-offset-4">All recipes</a>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            {related.map((card) => (
+              <Card key={card.key} card={card} titleAs="h3" />
+            ))}
+          </div>
         </section>
       ) : null}
     </article>

@@ -29,7 +29,17 @@ describe("recipes", () => {
     expect(schema.recipeIngredient).toHaveLength(recipe.ingredients.length + (recipe.glaze ? 1 : 0));
     expect(schema.recipeInstructions).toHaveLength(recipe.method.length);
     expect(faq["@type"]).toBe("FAQPage");
-    expect(faq.mainEntity).toHaveLength(recipe.questions.length);
+    expect(faq.mainEntity).toHaveLength(recipe.questions?.length ?? 0);
     expect(breadcrumbs["@type"]).toBe("BreadcrumbList");
+  });
+});
+
+describe("recipes without photos or questions", () => {
+  it("omits the FAQPage and image when a recipe has none", () => {
+    const recipe = RECIPES.find((item) => item.slug === "warm-crispy-eggplant-salad");
+    expect(recipe).toBeDefined();
+    const data = recipeJsonLd(recipe!, "https://notcookingclub.com");
+    expect(data.map((item) => item["@type"])).toEqual(["Recipe", "BreadcrumbList"]);
+    expect(data[0].image).toBeUndefined();
   });
 });

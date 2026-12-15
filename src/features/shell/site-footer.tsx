@@ -34,6 +34,9 @@ export function SiteFooter() {
           <a href="https://instagram.com/notcookingclub" className="underline-offset-4 hover:underline">
             Instagram
           </a>
+          <Link href="/recipes" className="underline-offset-4 hover:underline">
+            {copy.recipes}
+          </Link>
           <Link href="/how-it-works" className="underline-offset-4 hover:underline">
             {copy.how}
           </Link>

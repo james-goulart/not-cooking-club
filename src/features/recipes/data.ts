@@ -1,3 +1,4 @@
+import { LARISA_RECIPES } from "./data-larisa";
 import type { Recipe } from "./types";
 
 const christmasHoneybread: Recipe = {
@@ -8,6 +9,7 @@ const christmasHoneybread: Recipe = {
     "Larisa's honeybread is a spiced honey gingerbread with ground almonds, cocoa and a lemon glaze. She bakes it every December, then keeps it wrapped for two to three weeks so the glaze soaks in and the biscuits turn soft.",
   cook: "Larisa",
   writer: "Dasha",
+  authorLabel: "Larisa, Dasha's mom",
   published: "2026-12-15",
   story: [
     "My mom bakes these every year before Christmas. This year she baked them on 10 December, and they'll stay wrapped in her kitchen in St Petersburg until the 26th. I got that waiting part wrong.",
@@ -88,7 +90,7 @@ const christmasHoneybread: Recipe = {
   ],
 };
 
-export const RECIPES: readonly Recipe[] = [christmasHoneybread];
+export const RECIPES: readonly Recipe[] = [christmasHoneybread, ...LARISA_RECIPES];
 
 export function getRecipe(collection: string, slug: string): Recipe | null {
   return RECIPES.find((recipe) => recipe.collection === collection && recipe.slug === slug) ?? null;

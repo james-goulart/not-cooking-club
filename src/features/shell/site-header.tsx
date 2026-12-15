@@ -108,6 +108,9 @@ function NavLinks({
       <Link href="/cooks" className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass} font-medium`} aria-current={pathname.startsWith("/cooks") ? "page" : undefined} onClick={onNavigate}>
         {copy.cooks}
       </Link>
+      <Link href="/recipes" className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass} font-medium`} aria-current={pathname.startsWith("/recipes") ? "page" : undefined} onClick={onNavigate}>
+        {copy.recipes}
+      </Link>
       <Link href="/how-it-works" className={stacked ? `inline-flex ${linkClass} justify-start` : `inline-flex ${linkClass} font-medium`} aria-current={pathname === "/how-it-works" ? "page" : undefined} onClick={onNavigate}>
         {copy.how}
       </Link>
