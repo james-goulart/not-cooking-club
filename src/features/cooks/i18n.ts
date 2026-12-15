@@ -16,12 +16,25 @@ export interface CookCopy extends Record<string, string> {
   errorTitle: string;
   errorBody: string;
   retry: string;
+  meetTitle: string;
+  seeDishes: string;
+  seeTheDishes: string;
+  story: string;
+  dishesBy: string;
+  pickupIn: string;
+  courierCustomer: string;
+  courierCook: string;
+  courierNone: string;
+  noticeOne: string;
+  noticeMany: string;
+  lastDelivery: string;
+  storyPhotoAlt: string;
 }
 
 export const cookMessages: Record<Locale, CookCopy> = {
   pt: {
     dishes: "O que cozinha",
-    back: "Voltar à comida",
+    back: "Voltar ao catálogo",
     serviceArea: "Zona",
     fulfilment: "Entrega e recolha",
     fulfilmentMissing: "Não indicado. O catálogo não lista métodos de entrega nem de recolha.",
@@ -35,10 +48,23 @@ export const cookMessages: Record<Locale, CookCopy> = {
     errorTitle: "Não foi possível abrir esta cozinha.",
     errorBody: "Tenta outra vez dentro de momentos.",
     retry: "Tentar outra vez",
+    meetTitle: "Conheça os cozinheiros",
+    seeDishes: "Ver os pratos de {name}",
+    seeTheDishes: "Ver os pratos",
+    story: "A história",
+    dishesBy: "Pratos de {name}",
+    pickupIn: "Recolha em {area}",
+    courierCustomer: "Marca um estafeta ou recolhe",
+    courierCook: "O cozinheiro trata da entrega",
+    courierNone: "Só recolha",
+    noticeOne: "Encomende com pelo menos 1 dia de antecedência",
+    noticeMany: "Encomende com pelo menos {days} dias de antecedência",
+    lastDelivery: "Última entrega: {date}",
+    storyPhotoAlt: "Fotografia de {name}",
   },
   en: {
     dishes: "What they cook",
-    back: "Back to food",
+    back: "Back to the catalog",
     serviceArea: "Area",
     fulfilment: "Drop-off and pickup",
     fulfilmentMissing: "Not listed. The catalogue does not include drop-off or pickup methods.",
@@ -52,5 +78,18 @@ export const cookMessages: Record<Locale, CookCopy> = {
     errorTitle: "This kitchen could not be opened.",
     errorBody: "Try again in a moment.",
     retry: "Try again",
+    meetTitle: "Meet the cooks",
+    seeDishes: "See {name}'s dishes",
+    seeTheDishes: "See the dishes",
+    story: "The story",
+    dishesBy: "Dishes by {name}",
+    pickupIn: "Pickup in {area}",
+    courierCustomer: "You book a courier, or pick up",
+    courierCook: "The cook arranges delivery",
+    courierNone: "Pickup only",
+    noticeOne: "Order at least 1 day ahead",
+    noticeMany: "Order at least {days} days ahead",
+    lastDelivery: "Last delivery: {date}",
+    storyPhotoAlt: "Photo from {name}",
   },
 };

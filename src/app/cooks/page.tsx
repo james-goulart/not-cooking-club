@@ -3,9 +3,9 @@ import { CookDirectory } from "@/features/cooks/cook-directory";
 import { getCatalogueAdapter } from "@/services/catalogue";
 
 export const metadata: Metadata = {
-  title: "Cooks · Not Cooking Club",
-  description: "Vita Gnevko, Kirill · Keer Club, Mr. Nonno, and Anna · Homemade Kimchi Lisbon.",
-  robots: { index: false, follow: false },
+  title: "Meet the cooks · Not Cooking Club",
+  description: "Chefs and home cooks around Lisbon: Italian family dishes, kimchi, Georgian food, gluten-free baking, macarons and Portuguese farm cooking.",
+  alternates: { canonical: "/cooks" },
 };
 
 export default async function CooksPage() {

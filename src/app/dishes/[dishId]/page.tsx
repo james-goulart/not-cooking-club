@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DishDetail } from "@/features/catalogue";
-import { sizesFor } from "@/data/mock/holiday-menu";
+import { MENU_META, sizesFor } from "@/data/mock/holiday-menu";
 import { dishMetadata } from "@/features/catalogue/indexing";
 import { getSiteUrl } from "@/lib/env.public";
 import { getCatalogueAdapter, isLiveCatalogueConfigured } from "@/services/catalogue";
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/dishes/[dishId]">
   return dishMetadata({
     dish: loaded.dish,
     cook: loaded.cook,
+    canonicalDishId: MENU_META[loaded.dish.id]?.group ?? loaded.dish.id,
     siteUrl: getSiteUrl(),
     appEnv: process.env.APP_ENV,
     usingMockCatalogue: !isLiveCatalogueConfigured(),
@@ -39,6 +40,9 @@ export default async function DishPage({ params }: PageProps<"/dishes/[dishId]">
   const { dishId } = await params;
   const loaded = await loadDish(dishId);
   if (!loaded) notFound();
-  const sizes = sizesFor(loaded.dish.id, await getCatalogueAdapter().listDishes());
-  return <DishDetail dish={loaded.dish} cook={loaded.cook} sizes={sizes.length ? sizes : [loaded.dish]} />;
+  const dishes = await getCatalogueAdapter().listDishes({
+    cookId: loaded.cook.id,
+  });
+  const sizes = sizesFor(loaded.dish.id, dishes);
+  return <DishDetail dish={loaded.dish} cook={loaded.cook} sizes={sizes.length ? sizes : [loaded.dish]} dishes={dishes} />;
 }
