@@ -165,7 +165,7 @@ const specs: Spec[] = [
     description: "Chicken rolls with pancetta and scamorza.",
     priceEur: 45,
     servings: 4,
-    image: "involtini-pollo-wide",
+    image: "involtini-pollo-flat",
     category: "mains",
     unit: "box",
     sizeLabel: "1.5 kg, serves 4–6",
@@ -346,7 +346,7 @@ const specs: Spec[] = [
     description: "Red caviar from the Finnish producer Disas, shipped to Lisbon for the holidays.",
     priceEur: 65,
     servings: 4,
-    image: "kirill-caviar-wide",
+    image: "kirill-caviar-jar",
     category: "holiday",
     unit: "jar",
     sizeLabel: "400 g jar",
@@ -574,10 +574,13 @@ export function menuCards(dishes: readonly Dish[]): MenuCard[] {
     list.push(dish);
     groups.set(key, list);
   }
-  return [...groups.values()].map((group) => {
+  const cards = [...groups.values()].map((group) => {
     const ordered = [...group].sort((left, right) => left.priceCents - right.priceCents);
     return { dish: ordered.find((item) => item.available) ?? ordered[0], sizes: ordered };
   });
+  // Dishes without a price yet go to the end of the list.
+  const unpriced = (card: MenuCard) => card.sizes.every((item) => MENU_META[item.id]?.priced === false);
+  return [...cards.filter((card) => !unpriced(card)), ...cards.filter(unpriced)];
 }
 
 export function sizesFor(dishId: string, dishes: readonly Dish[]): Dish[] {
