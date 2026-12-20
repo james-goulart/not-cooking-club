@@ -8,6 +8,7 @@ import {
   opaqueUserIdFromSession,
   postHogPrivacyOptions,
 } from "@/features/analytics/policy";
+import { mirrorToGtm, syncGtmConsent } from "@/features/analytics/gtm";
 import { AnalyticsRuntime, type AnalyticsStorage, type AnalyticsTransport } from "@/features/analytics/runtime";
 import { getPostHogPublicConfig } from "@/lib/env.public";
 
@@ -117,6 +118,7 @@ function getRuntime(): AnalyticsRuntime {
       readConfig: getPostHogPublicConfig,
       writeConsentCookie: writeBrowserConsentCookie,
     });
+    runtime.subscribe(syncGtmConsent);
   }
   return runtime;
 }
@@ -125,6 +127,7 @@ export const analytics: AnalyticsClient = {
   capture(event: AnalyticsEvent) {
     try {
       getRuntime().capture(event);
+      mirrorToGtm(event, getRuntime().getConsent());
     } catch {
       /* ignore */
     }
@@ -133,6 +136,7 @@ export const analytics: AnalyticsClient = {
 
 export async function initAnalytics(): Promise<void> {
   try {
+    syncGtmConsent(getRuntime().getConsent());
     await getRuntime().start();
   } catch {
     /* ignore */
