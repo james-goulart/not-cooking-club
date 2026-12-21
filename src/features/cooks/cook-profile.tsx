@@ -88,7 +88,7 @@ export function CookProfile({ cook, dishes }: { cook: CookPublic; dishes: Dish[]
             ) : null}
             {meta ? (
               <Fact icon={<Truck size={18} />}>
-                {meta.courier === "cook" ? copy.courierCook : meta.courier === "none" ? copy.courierNone : copy.courierCustomer}
+                {meta.courier === "cook" ? copy.courierCook : meta.courier === "agree" ? copy.courierAgree : meta.courier === "none" ? copy.courierNone : copy.courierCustomer}
               </Fact>
             ) : null}
             {meta?.noticeDays ? (

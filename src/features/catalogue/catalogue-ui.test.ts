@@ -39,6 +39,24 @@ describe("catalogue home", () => {
     cleanup();
   });
 
+  it("opens the New Year menu from a shared link and keeps the link in sync", () => {
+    const newYear = menuCards(dishes.filter((dish) => dish.imagePath && dish.id.startsWith("dish_ny_")));
+    window.history.replaceState(null, "", "/?menu=new-year");
+    renderCatalogue();
+    expect(screen.getByRole("button", { name: "New Year menu" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(`New Year menu · ${newYear.length}`)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Honey cake with mandarin confit" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Lasagna Bolognese" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "All dishes" }));
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("heading", { name: "Lasagna Bolognese" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "New Year menu" }));
+    expect(window.location.search).toBe("?menu=new-year");
+    window.history.replaceState(null, "", "/");
+  }, 15000);
+
   it("browses food first and resets combined filters", () => {
     const onTheMenu = menuCards(dishes.filter((dish) => dish.imagePath));
     renderCatalogue();

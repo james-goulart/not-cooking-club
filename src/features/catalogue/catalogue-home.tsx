@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AddDishResult, CookPublic, Dish } from "@/domain";
 import { Search } from "lucide-react";
 import { DishCard } from "@/components";
 import { analytics } from "@/features/analytics";
 import { browseDishes, initialBrowseState, type BrowseState } from "@/features/catalogue/browse";
 import { CatalogHero } from "@/features/catalogue/catalog-hero";
-import { MENU_META, cardSummary, externalOrderFor, menuCards, sizesFor, type MenuCategory } from "@/data/mock/holiday-menu";
+import { MENUS, MENU_META, cardSummary, externalOrderFor, isMenuId, menuCards, sizesFor, type MenuCategory, type MenuId } from "@/data/mock/holiday-menu";
 import { DishDetails } from "@/features/catalogue/dish-details";
 import { DishSheet, useDishSheet } from "@/features/catalogue/dish-sheet";
 import { fill } from "@/features/catalogue/facts";
@@ -23,6 +23,7 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
   const [state, setState] = useState<BrowseState>(initialBrowseState);
   const [category, setCategory] = useState<MenuCategory | null>(null);
   const [diet, setDiet] = useState<string | null>(null);
+  const menu = useSyncExternalStore(subscribeMenu, menuFromUrl, () => null);
   const [notice, setNotice] = useState<string | null>(null);
   const trackedLocale = useRef<string | null>(null);
   const sheet = useDishSheet();
@@ -39,15 +40,17 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
   }, [dishes.length, locale]);
 
   const photographed = useMemo(() => dishes.filter((dish) => dish.imagePath), [dishes]);
+  const menus = useMemo(() => MENUS.filter((item) => photographed.some((dish) => MENU_META[dish.id]?.menus.includes(item.id))), [photographed]);
   const visible = useMemo(() => {
     const matched = browseDishes(photographed, cooks, state).filter((dish) => {
       const meta = MENU_META[dish.id];
+      if (menu && !meta?.menus.includes(menu)) return false;
       if (category && meta?.category !== category) return false;
       if (diet && !meta?.dietary.includes(diet)) return false;
       return true;
     });
     return menuCards(matched);
-  }, [category, cooks, diet, photographed, state]);
+  }, [category, cooks, diet, menu, photographed, state]);
   function onAdd(dish: Dish) {
     const result = offerDish(dish, addDish);
     setNotice(noticeFor(result, copy.added, copy.cartFull));
@@ -107,9 +110,20 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
           </select>
         </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          <FilterChip pressed={category === null} onClick={() => setCategory(null)}>
+          <FilterChip
+            pressed={category === null && menu === null}
+            onClick={() => {
+              setCategory(null);
+              chooseMenu(null);
+            }}
+          >
             All dishes
           </FilterChip>
+          {menus.map((item) => (
+            <FilterChip key={item.id} pressed={menu === item.id} onClick={() => chooseMenu(menu === item.id ? null : item.id)}>
+              {item.label}
+            </FilterChip>
+          ))}
           {presentCategories(photographed).map((item) => (
             <FilterChip key={item} pressed={category === item} onClick={() => setCategory((current) => (current === item ? null : item))}>
               {categoryLabel(item)}
@@ -125,7 +139,7 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
         </div>
       </section>
       <p className="py-5 text-xs text-muted-foreground">
-        {filterSummary(category, diet, state.cookId, cooks, state.query)} · {visible.length}
+        {filterSummary(menu, category, diet, state.cookId, cooks, state.query)} · {visible.length}
       </p>
       {notice ? (
         <p className="pb-4 text-sm" aria-live="polite">
@@ -190,6 +204,31 @@ export function CatalogueHome({ cooks, dishes }: { cooks: CookPublic[]; dishes: 
   );
 }
 
+// The selected menu lives in the URL (/?menu=new-year), so a shared link opens the catalogue with it selected.
+const MENU_EVENT = "ncc:menu-change";
+
+function menuFromUrl(): MenuId | null {
+  const value = new URLSearchParams(window.location.search).get("menu");
+  return isMenuId(value) ? value : null;
+}
+
+function subscribeMenu(onChange: () => void): () => void {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(MENU_EVENT, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(MENU_EVENT, onChange);
+  };
+}
+
+function chooseMenu(next: MenuId | null) {
+  const url = new URL(window.location.href);
+  if (next) url.searchParams.set("menu", next);
+  else url.searchParams.delete("menu");
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new Event(MENU_EVENT));
+}
+
 const categoryLabels: Record<MenuCategory, string> = {
   holiday: "Holiday table",
   bread: "Bread and baking",
@@ -218,8 +257,16 @@ function presentCategories(dishes: Dish[]): MenuCategory[] {
   return order.filter((category) => dishes.some((dish) => MENU_META[dish.id]?.category === category));
 }
 
-function filterSummary(category: MenuCategory | null, diet: string | null, cookId: string | null, cooks: CookPublic[], query: string): string {
+function filterSummary(
+  menu: MenuId | null,
+  category: MenuCategory | null,
+  diet: string | null,
+  cookId: string | null,
+  cooks: CookPublic[],
+  query: string,
+): string {
   const labels = [
+    MENUS.find((item) => item.id === menu)?.label,
     category ? categoryLabel(category) : null,
     diet ? dietLabel(diet) : null,
     cooks.find((cook) => cook.id === cookId)?.displayName,
