@@ -47,10 +47,11 @@ She cooks every week for two families, caters small retreats and is training as 
     summary: "Georgian dishes, holiday classics and a pantry of ferments and preserves",
     instagramUrl: "https://www.instagram.com/keer.club/",
     pickupArea: "Lisbon",
-    courier: "customer",
+    courier: "cook",
     noticeDays: 2,
     lastDeliveryDate: "2026-12-31",
-    orderingNote: null,
+    orderingNote:
+      "New Year menu: send your request by 27 December. Kirill delivers on the morning of 24 December, the evening of 30 December and the morning of 31 December, and you agree the slot with him on WhatsApp.",
     storyPhotos: [],
     story: `Kirill grew up in the Caucasus in a family of restaurateurs. His father and grandfather taught him to cook over an open fire and to look after every guest at the table.
 
