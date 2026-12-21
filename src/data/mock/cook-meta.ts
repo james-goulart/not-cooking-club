@@ -10,8 +10,8 @@ export interface CookMeta {
   summary: string;
   instagramUrl: string | null;
   pickupArea: string | null;
-  /** customer: you book a courier or pick up; cook: the cook delivers; none: pickup only. */
-  courier: "customer" | "cook" | "none";
+  /** customer: you book a courier or pick up; cook: the cook delivers; agree: you agree delivery or pickup with the cook; none: pickup only. */
+  courier: "customer" | "cook" | "agree" | "none";
   noticeDays: number | null;
   /** ISO date, e.g. "2026-12-26". */
   lastDeliveryDate: string | null;
@@ -47,11 +47,11 @@ She cooks every week for two families, caters small retreats and is training as 
     summary: "Georgian dishes, holiday classics and a pantry of ferments and preserves",
     instagramUrl: "https://www.instagram.com/keer.club/",
     pickupArea: "Lisbon",
-    courier: "cook",
+    courier: "agree",
     noticeDays: 2,
     lastDeliveryDate: "2026-12-31",
     orderingNote:
-      "New Year menu: send your request by 27 December. Kirill delivers on the morning of 24 December, the evening of 30 December and the morning of 31 December, and you agree the slot with him on WhatsApp.",
+      "New Year menu: send your request by 27 December. Kirill's delivery days are 24 December (morning), 30 December (evening) and 31 December (morning). You agree delivery or pickup with him on WhatsApp.",
     storyPhotos: [],
     story: `Kirill grew up in the Caucasus in a family of restaurateurs. His father and grandfather taught him to cook over an open fire and to look after every guest at the table.
 

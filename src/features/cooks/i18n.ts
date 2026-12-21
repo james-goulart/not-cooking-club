@@ -24,6 +24,7 @@ export interface CookCopy extends Record<string, string> {
   pickupIn: string;
   courierCustomer: string;
   courierCook: string;
+  courierAgree: string;
   courierNone: string;
   noticeOne: string;
   noticeMany: string;
@@ -59,6 +60,7 @@ export const cookMessages: Record<Locale, CookCopy> = {
     pickupIn: "Recolha em {area}",
     courierCustomer: "Marca um estafeta ou recolhe",
     courierCook: "O chef trata da entrega",
+    courierAgree: "Combinas a entrega ou a recolha com o chef",
     courierNone: "Só recolha",
     noticeOne: "Encomende com pelo menos 1 dia de antecedência",
     noticeMany: "Encomende com pelo menos {days} dias de antecedência",
@@ -92,6 +94,7 @@ export const cookMessages: Record<Locale, CookCopy> = {
     pickupIn: "Pickup in {area}",
     courierCustomer: "You book a courier, or pick up",
     courierCook: "The chef arranges delivery",
+    courierAgree: "You agree delivery or pickup with the chef",
     courierNone: "Pickup only",
     noticeOne: "Order at least 1 day ahead",
     noticeMany: "Order at least {days} days ahead",

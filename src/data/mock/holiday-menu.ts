@@ -12,6 +12,16 @@ export interface DishMenuMeta {
   group: string;
   photoFit?: "contain";
   photoPosition?: string;
+  /** Linkable menus this dish belongs to, e.g. "new-year" for /?menu=new-year. */
+  menus: MenuId[];
+}
+
+/** Menus that get their own filter chip and a shareable link (/?menu=<id>). */
+export const MENUS = [{ id: "new-year", label: "New Year menu" }] as const;
+export type MenuId = (typeof MENUS)[number]["id"];
+
+export function isMenuId(value: string | null | undefined): value is MenuId {
+  return MENUS.some((menu) => menu.id === value);
 }
 
 const both = (value: string) => ({ pt: value, en: value });
@@ -35,6 +45,7 @@ function dish(input: {
   group?: string;
   photoFit?: "contain";
   photoPosition?: string;
+  menus?: MenuId[];
 }): Dish {
   return {
     id: input.id,
@@ -414,6 +425,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "500 g",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_gravlax",
   },
   {
@@ -429,6 +441,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "500 g + 2 × 100 g",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_pate",
   },
   {
@@ -444,6 +457,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "500 g",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_roast_beef",
   },
   {
@@ -459,6 +473,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "500 g + 200 g sauce",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_vitello_tonnato",
   },
   {
@@ -474,6 +489,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "10 pcs",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_crepes",
   },
   {
@@ -489,6 +505,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "500 g",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_kholodets",
   },
   {
@@ -504,6 +521,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_baby_potatoes",
   },
   {
@@ -519,6 +537,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_red_cabbage",
   },
   {
@@ -534,6 +553,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1.5 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_meatloaf_roulade",
   },
   {
@@ -549,6 +569,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1.5 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_chicken_roulade",
   },
   {
@@ -564,6 +585,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "~1.8 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_weasley_pie",
   },
   {
@@ -579,6 +601,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "whole duck",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_roast_duck",
   },
   {
@@ -594,6 +617,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "2 legs, ~500 g",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_duck_confit",
   },
   {
@@ -609,6 +633,7 @@ const specs: Spec[] = [
     unit: "jar",
     sizeLabel: "900 g jar",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_cherry_tomatoes",
   },
   {
@@ -624,6 +649,7 @@ const specs: Spec[] = [
     unit: "jar",
     sizeLabel: "900 g jar",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_cucumbers",
   },
   {
@@ -639,6 +665,7 @@ const specs: Spec[] = [
     unit: "jar",
     sizeLabel: "900 g jar",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_sauerkraut",
   },
   {
@@ -654,6 +681,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_olivier_octopus",
   },
   {
@@ -669,6 +697,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_olivier_chicken",
   },
   {
@@ -684,6 +713,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_olivier_bologna",
   },
   {
@@ -699,6 +729,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_herring_fur_coat",
   },
   {
@@ -714,6 +745,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_salmon_fur_coat",
   },
   {
@@ -729,6 +761,7 @@ const specs: Spec[] = [
     unit: "box",
     sizeLabel: "1 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_merchants_salad",
   },
   {
@@ -744,6 +777,7 @@ const specs: Spec[] = [
     unit: "cake",
     sizeLabel: "~1.7 kg",
     badge: "holiday",
+    menus: ["new-year"],
     group: "dish_ny_honey_cake",
   },
 
@@ -904,6 +938,7 @@ export const MENU_META: Record<string, DishMenuMeta> = Object.fromEntries(
       group: item.group ?? item.id,
       photoFit: item.photoFit,
       photoPosition: item.photoPosition,
+      menus: item.menus ?? [],
     },
   ]),
 );
