@@ -51,7 +51,7 @@ She cooks every week for two families, caters small retreats and is training as 
     noticeDays: 2,
     lastDeliveryDate: "2026-12-31",
     orderingNote:
-      "New Year menu: send your request by 27 December. Kirill's delivery days are 24 December (morning), 30 December (evening) and 31 December (morning). You agree delivery or pickup with him on WhatsApp.",
+      "New Year menu: send your request by 27 December. Kirill's delivery days are 24 December (morning), 30 December (evening) and 31 December (morning). You agree on delivery or pickup with him on WhatsApp.",
     storyPhotos: [],
     story: `Kirill grew up in the Caucasus in a family of restaurateurs. His father and grandfather taught him to cook over an open fire and to look after every guest at the table.
 

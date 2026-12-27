@@ -94,7 +94,7 @@ export const cookMessages: Record<Locale, CookCopy> = {
     pickupIn: "Pickup in {area}",
     courierCustomer: "You book a courier, or pick up",
     courierCook: "The chef arranges delivery",
-    courierAgree: "You agree delivery or pickup with the chef",
+    courierAgree: "You agree on delivery or pickup with the chef",
     courierNone: "Pickup only",
     noticeOne: "Order at least 1 day ahead",
     noticeMany: "Order at least {days} days ahead",
