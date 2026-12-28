@@ -66,6 +66,7 @@ export type CheckoutErrorCode =
   | "mixed_cooks"
   | "price_changed"
   | "cook_unreachable"
+  | "orders_closed"
   | "persistence_unavailable";
 
 export interface CheckoutErrorBody {
@@ -90,6 +91,7 @@ export const CHECKOUT_ERROR_STATUS: Record<CheckoutErrorCode, number> = {
   mixed_cooks: 409,
   price_changed: 409,
   cook_unreachable: 409,
+  orders_closed: 409,
   persistence_unavailable: 503,
 };
 

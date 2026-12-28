@@ -121,6 +121,23 @@ describe("createFoodRequest", () => {
     expect(result).toMatchObject({ ok: false, status: 401, body: { error: { code: "unauthenticated" } } });
   });
 
+  it("rejects requests while orders are closed and does not save a snapshot", async () => {
+    const lasagna = MOCK_DISHES.find((dish) => dish.id === "dish_lasagna_bolognese");
+    if (!lasagna) throw new Error("missing fixture");
+    const result = await createFoodRequest(
+      {
+        customer: DEV_AUTH_USER,
+        body: {
+          locale: "pt",
+          lines: [{ dishId: lasagna.id, quantity: 1, expectedUnitPriceCents: lasagna.priceCents }],
+        },
+      },
+      { ...deps, now: () => "2026-12-28T12:00:00.000Z" },
+    );
+    expect(result).toMatchObject({ ok: false, status: 409, body: { error: { code: "orders_closed" } } });
+    expect(readMemoryFoodRequest("req_test")).toBeNull();
+  });
+
   it("rejects mixed cooks, price changes, and unavailable dishes", async () => {
     const caldo = MOCK_DISHES.find((dish) => dish.id === "dish_lasagna_bolognese");
     const karaage = MOCK_DISHES.find((dish) => dish.id === "dish_kimchi");

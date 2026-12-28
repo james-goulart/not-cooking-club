@@ -26,6 +26,10 @@ export interface ShellCopy {
   analyticsLead: string;
   analyticsAccept: string;
   analyticsDecline: string;
+  announcementClosed: string;
+  ordersClosedTitle: string;
+  ordersClosedBody: string;
+  ordersClosedAck: string;
 }
 
 export const shellMessages: Record<Locale, ShellCopy> = {
@@ -36,6 +40,11 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     how: "Como funciona",
     recipes: "Receitas",
     announcement: "Encomendas de Natal abertas até 27 de dezembro · Pagas diretamente ao chef",
+    announcementClosed: "Encomendas fechadas até 5 de janeiro · Podes montar um carrinho",
+    ordersClosedTitle: "Encomendas fechadas até 5 de janeiro",
+    ordersClosedBody:
+      "Estamos de pausa até 5 de janeiro. Podes ver o catálogo e montar um carrinho, mas ainda não enviamos pedidos por WhatsApp.",
+    ordersClosedAck: "Percebi",
     footerResponsibility: "Cada chef é responsável pela sua comida, ingredientes e informação de alergénios.",
     cart: "Carrinho",
     cartWithCount: "Carrinho, {count}",
@@ -62,6 +71,11 @@ export const shellMessages: Record<Locale, ShellCopy> = {
     how: "How it works",
     recipes: "Recipes",
     announcement: "Holiday orders open until 27 December · You pay the chef directly",
+    announcementClosed: "Orders closed until 5 January · You can still build a cart",
+    ordersClosedTitle: "Orders closed until 5 January",
+    ordersClosedBody:
+      "We are paused until 5 January. You can browse and build a cart, but we are not sending WhatsApp requests yet.",
+    ordersClosedAck: "Got it",
     footerResponsibility: "Each chef is responsible for their own food, ingredients and allergen information.",
     cart: "Cart",
     cartWithCount: "Cart, {count}",

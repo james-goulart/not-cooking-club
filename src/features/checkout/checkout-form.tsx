@@ -32,6 +32,7 @@ import {
 } from "@/features/checkout/request";
 import { parseWhatsAppHandoff } from "@/features/checkout/whatsapp-link";
 import { useLocale } from "@/features/i18n";
+import { areOrdersClosed } from "@/lib/orders-closed";
 import { getPublicCatalogueAdapter } from "@/services/catalogue/browser";
 
 const RETURN_PATH = "/checkout";
@@ -84,6 +85,7 @@ export function CheckoutForm() {
   const priced = priceCartLines(cart.lines, overrides);
   const subtotalCents = foodSubtotalCents(priced);
   const blockingUnavailable = unavailableIds.filter((dishId) => cart.lines.some((line) => line.dishId === dishId));
+  const ordersClosed = areOrdersClosed();
 
   useEffect(() => {
     if (!handoff) return;
@@ -178,6 +180,10 @@ export function CheckoutForm() {
   }
 
   async function submit() {
+    if (areOrdersClosed()) {
+      setErrorCode("orders_closed");
+      return;
+    }
     if (submitLock.current || state.status !== "authenticated" || !cart.cookId || priceChanges.length > 0) return;
     if (blockingUnavailable.length > 0) return;
     const body = buildFoodRequestBody({ locale, note, priced });
@@ -330,7 +336,8 @@ export function CheckoutForm() {
             />
           </label>
           {state.status === "loading" ? <p className="text-sm">{copy.authLoading}</p> : null}
-          {state.status === "anonymous" ? (
+          {ordersClosed ? <p className="text-sm">{copy.ordersClosedHint}</p> : null}
+          {!ordersClosed && state.status === "anonymous" ? (
             <div className="flex flex-col gap-3">
               <p className="text-sm">{copy.signInPrompt}</p>
               {linkSent ? (
@@ -361,7 +368,7 @@ export function CheckoutForm() {
               </Button>
             </div>
           ) : null}
-          {state.status === "authenticated" && priceChanges.length > 0 ? (
+          {!ordersClosed && state.status === "authenticated" && priceChanges.length > 0 ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm">{copy.priceHint}</p>
               <ul className="flex flex-col gap-1 text-sm">
@@ -381,7 +388,7 @@ export function CheckoutForm() {
               </Button>
             </div>
           ) : null}
-          {state.status === "authenticated" && priceChanges.length === 0 ? (
+          {!ordersClosed && state.status === "authenticated" && priceChanges.length === 0 ? (
             <Button
               type="button"
               className="min-h-tap"

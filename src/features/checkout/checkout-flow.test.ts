@@ -62,6 +62,12 @@ vi.mock("@/features/i18n", () => ({
   useLocale: () => ({ locale: "en" as const, ready: true, setLocale: () => undefined }),
 }));
 
+const ordersClosed = vi.hoisted(() => ({ value: false }));
+
+vi.mock("@/lib/orders-closed", () => ({
+  areOrdersClosed: () => ordersClosed.value,
+}));
+
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -96,6 +102,7 @@ beforeEach(() => {
   signIn.mockReset();
   resetIdempotencyForTests();
   sessionStorage.clear();
+  ordersClosed.value = false;
   vi.restoreAllMocks();
 });
 
@@ -271,6 +278,16 @@ describe("checkout form", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/wa\.me/i);
     expect(cartActions.clear).not.toHaveBeenCalled();
     expect(screen.queryByRole("link", { name: "Open WhatsApp" })).toBeNull();
+  });
+
+  it("does not call the API while orders are closed", () => {
+    ordersClosed.value = true;
+    vi.stubGlobal("fetch", vi.fn());
+    render(createElement(CheckoutForm));
+    expect(screen.queryByRole("button", { name: "Prepare WhatsApp request" })).toBeNull();
+    expect(screen.getByText(/not sending WhatsApp requests until 5 January/i)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(cartActions.clear).not.toHaveBeenCalled();
   });
 
   it("does not call the API while offline", () => {

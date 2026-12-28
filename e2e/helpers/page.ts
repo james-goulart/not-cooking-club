@@ -1,9 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import type { Cart } from "../../src/domain/cart";
 import { CART_STORAGE_KEY } from "../fixtures/seed";
+import { ORDERS_CLOSED_NOTICE_KEY } from "../../src/lib/orders-closed";
 
 export async function useDesktop(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+export async function skipHolidayNotice(page: Page) {
+  await page.addInitScript((key) => {
+    sessionStorage.setItem(key, "1");
+  }, ORDERS_CLOSED_NOTICE_KEY);
 }
 
 export function dishArticle(page: Page, name: string) {
