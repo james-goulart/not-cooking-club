@@ -17,6 +17,7 @@ const CHECKOUT_ERROR_CODES = new Set<CheckoutErrorCode>([
   "mixed_cooks",
   "price_changed",
   "cook_unreachable",
+  "orders_closed",
   "persistence_unavailable",
 ]);
 

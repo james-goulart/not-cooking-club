@@ -114,6 +114,7 @@ Errors are `{ error: CheckoutErrorBody }`:
 | `mixed_cooks` | 409 | Lines resolve to more than one cook |
 | `price_changed` | 409 | `priceChanges` lists expected and current cents |
 | `cook_unreachable` | 409 | Cook has no WhatsApp contact |
+| `orders_closed` | 409 | Holiday pause through 5 January 2027. Carts stay; WhatsApp is not sent |
 | `persistence_unavailable` | 503 | Store save failed |
 
 The pure function is `createFoodRequest(input, deps)` in `src/services/checkout/create-food-request.ts`. Dependencies are the catalogue, contact lookup, store, clock, and id factory.

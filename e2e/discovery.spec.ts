@@ -11,7 +11,7 @@ test.describe("discovery", () => {
     test.setTimeout(60_000);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Let local chefs help with your holiday table" })).toBeVisible();
-    await expect(page.getByText("Order salads, mains and desserts until 27 December.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Browse salads, mains and desserts. You can build a cart now.", { exact: false })).toBeVisible();
 
     const cookHrefs = await page.locator('a[href^="/cooks/"]').evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")),

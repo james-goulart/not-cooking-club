@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { setAnalyticsConsent, useAnalyticsConsent } from "@/features/analytics";
 import { useLocale } from "@/features/i18n";
 import { shellMessages } from "@/features/shell/i18n";
 import { Button } from "@/components/ui/button";
+import { isOrdersClosedNoticeOpen, subscribeOrdersClosedNotice } from "@/lib/orders-closed";
 import {
   Dialog,
   DialogContent,
@@ -19,11 +20,12 @@ export function SiteFooter() {
   const { locale } = useLocale();
   const copy = shellMessages[locale];
   const consent = useAnalyticsConsent();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
+  const ordersNoticeOpen = useSyncExternalStore(subscribeOrdersClosedNotice, isOrdersClosedNoticeOpen, () => false);
 
   return (
     <footer className="border-t border-border">
@@ -46,7 +48,7 @@ export function SiteFooter() {
         </p>
       </div>
       <Dialog
-        open={mounted && consent === "unknown"}
+        open={mounted && consent === "unknown" && !ordersNoticeOpen}
         disablePointerDismissal
         onOpenChange={(next, eventDetails) => {
           if (!next && (eventDetails.reason === "escape-key" || eventDetails.reason === "outside-press" || eventDetails.reason === "close-press")) {

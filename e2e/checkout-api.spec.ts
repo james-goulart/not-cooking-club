@@ -1,6 +1,9 @@
 import { type APIRequestContext } from "@playwright/test";
 import { expect, test } from "./test";
 import { DEV_AUTH_USER, SEED_WHATSAPP_E164, stubHeaders } from "./fixtures/seed";
+import { areOrdersClosed } from "../src/lib/orders-closed";
+
+const ordersClosed = areOrdersClosed();
 
 test.describe("checkout API without a customer", () => {
   test("rejects an anonymous valid body", async ({ request }) => {
@@ -30,7 +33,18 @@ test.describe("checkout API against the mock store", () => {
     return request.post("/api/requests", { data: body });
   }
 
+  test("rejects a valid body while orders are closed", async ({ request }) => {
+    test.skip(!ordersClosed, "Orders are open.");
+    const response = await post(request, {
+      locale: "pt",
+      lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1800 }],
+    });
+    expect(response.status()).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: "orders_closed" } });
+  });
+
   test("stores the server total and the cook recipient", async ({ request }) => {
+    test.skip(ordersClosed, "Orders are closed until 5 January.");
     const response = await post(request, {
       locale: "pt",
       note: "  Sem cebola  ",
@@ -67,6 +81,7 @@ test.describe("checkout API against the mock store", () => {
   });
 
   test("rejects tampered prices, mixed cooks, unavailable dishes, and bad quantities", async ({ request }) => {
+    test.skip(ordersClosed, "Orders are closed until 5 January.");
     const price = await post(request, {
       locale: "pt",
       lines: [{ dishId: "dish_lasagna_bolognese", quantity: 1, expectedUnitPriceCents: 1 }],
@@ -133,6 +148,7 @@ test.describe("checkout API against the mock store", () => {
   });
 
   test("repeating an idempotency key returns the same submitted request", async ({ request }) => {
+    test.skip(ordersClosed, "Orders are closed until 5 January.");
     const body = {
       locale: "pt" as const,
       lines: [{ dishId: "dish_sauerkraut", quantity: 1, expectedUnitPriceCents: 600 }],

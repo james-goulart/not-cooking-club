@@ -71,10 +71,10 @@ export interface CatalogueCopy extends Record<string, string> {
 
 export const catalogueMessages: Record<Locale, CatalogueCopy> = {
   pt: {
-    eyebrow: "Orders until 27 December",
+    eyebrow: "Orders closed until 5 January",
     headline: "Let local chefs help with your holiday table",
     intro:
-      "Order salads, mains and desserts until 27 December. Each chef confirms your order on WhatsApp, and you pay them directly.",
+      "Browse salads, mains and desserts. You can build a cart now. We start sending WhatsApp requests again on 6 January.",
     meetCooks: "Meet the {count} chefs",
     trustCooks: "{count} chefs in Lisbon",
     trustReply: "Chefs reply within 24h",
@@ -141,10 +141,10 @@ export const catalogueMessages: Record<Locale, CatalogueCopy> = {
     allergen_molluscs: "moluscos",
   },
   en: {
-    eyebrow: "Orders until 27 December",
+    eyebrow: "Orders closed until 5 January",
     headline: "Let local chefs help with your holiday table",
     intro:
-      "Order salads, mains and desserts until 27 December. Each chef confirms your order on WhatsApp, and you pay them directly.",
+      "Browse salads, mains and desserts. You can build a cart now. We start sending WhatsApp requests again on 6 January.",
     meetCooks: "Meet the {count} chefs",
     trustCooks: "{count} chefs in Lisbon",
     trustReply: "Chefs reply within 24h",

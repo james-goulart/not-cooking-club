@@ -12,9 +12,14 @@ import { LocaleProvider } from "@/features/i18n";
 import { commitLocale } from "@/features/i18n/locale-store";
 
 const path = vi.hoisted(() => ({ name: "/" }));
+const closed = vi.hoisted(() => ({ value: false }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => path.name,
+}));
+
+vi.mock("@/lib/orders-closed", () => ({
+  areOrdersClosed: () => closed.value,
 }));
 
 function tree(children: ReactNode) {
@@ -26,6 +31,7 @@ describe("checkout bar", () => {
     cleanup();
     localStorage.clear();
     path.name = "/";
+    closed.value = false;
   });
 
   it("offers checkout after a dish is in the cart and hides it on checkout", () => {

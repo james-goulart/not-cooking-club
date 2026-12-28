@@ -30,8 +30,8 @@ export function HowItWorks() {
         <h1 className="text-4xl font-semibold tracking-tight">{locale === "pt" ? "Como funciona" : "How it works"}</h1>
         <p className="text-muted-foreground">
           {locale === "pt"
-            ? "Encomendas até 27 de dezembro de 2026, 23:59. Cada chef responde pela sua comida e pelos alergénios."
-            : "Orders until 27 December 2026, 23:59. Each chef is responsible for their own food and allergens."}
+            ? "Encomendas fechadas até 5 de janeiro. Podes montar um carrinho; os pedidos por WhatsApp reabrem a 6 de janeiro. Cada chef responde pela sua comida e pelos alergénios."
+            : "Orders are closed until 5 January. You can build a cart; WhatsApp requests reopen on 6 January. Each chef is responsible for their own food and allergens."}
         </p>
       </header>
       <ol className="flex flex-col gap-6">

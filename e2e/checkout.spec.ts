@@ -3,6 +3,9 @@ import { expect, test } from "./test";
 import type { Cart } from "../src/domain/cart";
 import { DEV_AUTH_USER, SEED_WHATSAPP_E164, dishById, stubHeaders } from "./fixtures/seed";
 import { cartLink, decodedLinkText, installCart, useDesktop } from "./helpers/page";
+import { areOrdersClosed } from "../src/lib/orders-closed";
+
+const ordersClosed = areOrdersClosed();
 
 test.use({ extraHTTPHeaders: stubHeaders });
 
@@ -37,6 +40,8 @@ async function blockWhatsApp(page: Page) {
 }
 
 test.describe("checkout handoff", () => {
+  test.skip(ordersClosed, "Orders are closed until 5 January.");
+
   test.beforeEach(async ({ page, request }) => {
     await useDesktop(page);
     const session = await request.get("/api/auth/session");
@@ -205,5 +210,27 @@ test.describe("checkout handoff", () => {
     await page.getByRole("link", { name: "Open WhatsApp" }).click();
     await page.getByRole("link", { name: "Open WhatsApp" }).click();
     expect(posts).toBe(1);
+  });
+});
+
+test.describe("checkout while orders are closed", () => {
+  test.skip(!ordersClosed, "Orders are open.");
+  test.use({ extraHTTPHeaders: stubHeaders });
+
+  test("keeps the cart and does not post a WhatsApp request", async ({ page, request }) => {
+    await useDesktop(page);
+    const session = await request.get("/api/auth/session");
+    expect(session.ok()).toBeTruthy();
+    await installCart(page, soupCart());
+    let posts = 0;
+    page.context().on("request", (item) => {
+      if (item.method() === "POST" && item.url().includes("/api/requests")) posts += 1;
+    });
+    await page.goto("/checkout");
+    await expect(page.getByText(/not sending WhatsApp requests until 5 January/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open WhatsApp" })).toHaveCount(0);
+    await expect(cartLink(page, 2)).toBeVisible();
+    expect(posts).toBe(0);
   });
 });

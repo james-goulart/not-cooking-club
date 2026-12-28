@@ -13,6 +13,7 @@ import {
   lineTotalCents,
   snapshotToResponse,
 } from "@/domain";
+import { areOrdersClosed } from "@/lib/orders-closed";
 import { CheckoutCommitError } from "@/services/checkout/commit-error";
 import { buildWhatsAppMessage, buildWhatsAppUrl } from "@/services/checkout/whatsapp";
 
@@ -40,6 +41,10 @@ export async function createFoodRequest(
 
   if (!input.customer) {
     return checkoutFailure("unauthenticated", "Sign in with Google before sending a request.");
+  }
+
+  if (areOrdersClosed(deps.now())) {
+    return checkoutFailure("orders_closed", "Orders are closed until 5 January 2027.");
   }
 
   const resolved = await Promise.all(

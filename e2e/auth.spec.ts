@@ -1,7 +1,10 @@
 import { expect, test } from "./test";
 import type { Cart } from "../src/domain/cart";
 import { DEV_AUTH_USER, dishById, stubHeaders } from "./fixtures/seed";
-import { cartLink, dishArticle, installCart, useDesktop } from "./helpers/page";
+import { cartLink, dishArticle, installCart, skipHolidayNotice, useDesktop } from "./helpers/page";
+import { areOrdersClosed } from "../src/lib/orders-closed";
+
+const ordersClosed = areOrdersClosed();
 
 function soupCart(): Cart {
   const dish = dishById("dish_lasagna_bolognese");
@@ -36,14 +39,20 @@ test.describe("auth", () => {
 
     await installCart(page, soupCart());
     await page.goto("/checkout");
-    await expect(page.getByText("Entra para preparar o pedido. A ligação por email traz este carrinho contigo.")).toBeVisible();
-    await expect(page.getByRole("button", { name: /sign-in link|ligação de acesso/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
-    await expect(page.getByText("Um pedido preparado não está confirmado, enviado nem pago. O cozinheiro confirma contigo no WhatsApp.")).toBeVisible();
+    if (ordersClosed) {
+      await expect(page.getByText(/not sending WhatsApp requests until 5 January|não enviamos pedidos por WhatsApp até 5 de janeiro/i)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
+    } else {
+      await expect(page.getByText("Entra para preparar o pedido. A ligação por email traz este carrinho contigo.")).toBeVisible();
+      await expect(page.getByRole("button", { name: /sign-in link|ligação de acesso/i })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+      await expect(page.getByText("Um pedido preparado não está confirmado, enviado nem pago. O cozinheiro confirma contigo no WhatsApp.")).toBeVisible();
+    }
   });
 
   test("google sign-in failure stays on checkout and browsing still works", async ({ page }) => {
+    test.skip(ordersClosed, "Checkout sign-in is hidden while orders are closed.");
     await installCart(page, soupCart());
     await page.goto("/checkout");
     await page.getByRole("button", { name: "Continue with Google" }).click();
@@ -84,10 +93,16 @@ test.describe("auth", () => {
     const authenticated = await browser.newContext({ extraHTTPHeaders: stubHeaders });
     const signedIn = await authenticated.newPage();
     await signedIn.setViewportSize({ width: 1280, height: 900 });
+    await skipHolidayNotice(signedIn);
     await signedIn.goto("/");
     await dishArticle(signedIn, "Tkemali").getByRole("button", { name: "Add Tkemali" }).click();
     await signedIn.goto("/checkout");
-    await expect(signedIn.getByRole("button", { name: "Prepare WhatsApp request" })).toBeVisible();
+    if (ordersClosed) {
+      await expect(signedIn.getByText(/not sending WhatsApp requests until 5 January/i)).toBeVisible();
+      await expect(signedIn.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
+    } else {
+      await expect(signedIn.getByRole("button", { name: "Prepare WhatsApp request" })).toBeVisible();
+    }
     await expect(signedIn.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
 
     const state = await authenticated.storageState();
@@ -97,9 +112,12 @@ test.describe("auth", () => {
     const other = await browser.newContext({ storageState: state });
     const anonymous = await other.newPage();
     await anonymous.setViewportSize({ width: 1280, height: 900 });
+    await skipHolidayNotice(anonymous);
     await anonymous.goto("/checkout");
-    await expect(anonymous.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await expect(anonymous.getByRole("button", { name: "Prepare WhatsApp request" })).toHaveCount(0);
+    if (!ordersClosed) {
+      await expect(anonymous.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    }
     await expect(anonymous.getByText(DEV_AUTH_USER.email)).toHaveCount(0);
     await expect(anonymous.getByText("E2E Customer")).toHaveCount(0);
     await expect(cartLink(anonymous, 1)).toBeVisible();
@@ -107,6 +125,7 @@ test.describe("auth", () => {
   });
 
   test("an authenticated customer can sign out without leaving the previous identity on screen", async ({ browser }) => {
+    test.skip(ordersClosed, "Checkout sign-out is hidden while orders are closed.");
     const context = await browser.newContext({ extraHTTPHeaders: stubHeaders });
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 900 });

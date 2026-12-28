@@ -58,6 +58,7 @@ describe("checkout request body", () => {
       "dish_01",
     ]);
     expect(parseCheckoutFailure({ error: { code: "title", message: "no" } })).toBeNull();
+    expect(parseCheckoutFailure({ error: { code: "orders_closed", message: "paused" } })?.code).toBe("orders_closed");
   });
 });
 
